@@ -200,7 +200,10 @@ class CalibreClient(
                     if (e is java.net.UnknownHostException) {
                         CalibreException("Can't find ${call.request().url.host}.", e)
                     } else {
-                        CalibreException("The connection dropped. Is the server on?", e)
+                        CalibreException(
+                            "The connection dropped. Is the server on, and is Stacks allowed through the phone's firewall?",
+                            e,
+                        )
                     },
                 )
             }
