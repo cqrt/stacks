@@ -131,7 +131,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
     private var deviceId: String = "stacks"
     private var serverKey: String = ""
 
-    val images = Images { client }
+    val images = Images(app.cacheDir) { client }
 
     // Connection -------------------------------------------------------------
 
@@ -694,6 +694,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         const val PAGE_SIZE = 48
     }
 }
+
 
 
 

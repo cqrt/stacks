@@ -29,7 +29,7 @@ Progress is only saved on the server for a signed-in user. Without an account, S
 
 ## Reading
 
-Comics open full screen. Tap the middle of a page for the page slider and the chapter of pages around you. Pinch to zoom in on a panel, and double tap to jump back out.
+Comics open full screen. Swipe a page across, or tap its right side to go on and the left to go back. Tap the middle for the page slider. Pinch to zoom in on a panel, and double tap to jump back out.
 
 At the end of an issue, tap forward once more and you get the end card: the next issue in the series, with Read next. It's also in the menu.
 
@@ -43,6 +43,8 @@ Open a book, then tap Keep offline. It lands in the Saved tab and stays until yo
 
 Books you read without keeping them are cached on the phone for a while. Settings has Clear cache for those.
 
+Covers are kept on the phone too, so the shelf opens without fetching them again every time.
+
 ## What it doesn't do yet
 
 - PDFs and audiobooks.
@@ -55,4 +57,5 @@ Books you read without keeping them are cached on the phone for a while. Setting
 Kotlin and Jetpack Compose, with Material 3. It uses the Content server's own JSON API, with digest authentication, because that is what the server speaks over plain HTTP. Comic pages are decoded from the archive one at a time and cached in a small bitmap pool, so a 300 MB book costs one page in memory.
 
 Notes on the server side are in [docs/calibre-api.md](docs/calibre-api.md).
+
 

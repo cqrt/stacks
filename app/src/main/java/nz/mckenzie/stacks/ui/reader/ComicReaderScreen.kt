@@ -316,7 +316,11 @@ private fun ComicPage(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .transformable(transformState)
+                .transformable(
+                    state = transformState,
+                    // While the page is unzoomed, sideways drags belong to the pager.
+                    canPan = { scale > 1.01f },
+                )
                 .pointerInput(index) {
                     detectTapGestures(
                         onTap = { onTap(it.x / size.width) },

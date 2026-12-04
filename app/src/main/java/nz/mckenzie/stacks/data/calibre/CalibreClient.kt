@@ -255,7 +255,7 @@ class CalibreClient(
                         CalibreException("Can't find ${call.request().url.host}.", e)
                     } else {
                         CalibreException(
-                            "The connection dropped. Is the server on, and is Stacks allowed through the phone's firewall?",
+                            "The connection dropped. Check the server is on, and the phone is on the same network.",
                             e,
                         )
                     },
