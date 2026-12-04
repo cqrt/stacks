@@ -111,7 +111,7 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
         onDispose { opened?.close() }
     }
 
-    KeepScreenAwake()
+    ReaderImmersive()
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val opened = archive
@@ -392,23 +392,6 @@ private fun ComicPage(
     }
 }
 
-@Composable
-private fun KeepScreenAwake() {
-    val context = LocalContext.current
-    val view = LocalView.current
-    DisposableEffect(Unit) {
-        val window = (context as? Activity)?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            controller?.show(WindowInsetsCompat.Type.systemBars())
-        }
-    }
-}
 
 @Composable
 internal fun ReaderLoading(title: String) {
@@ -564,4 +547,5 @@ private fun EndOfIssue(vm: StacksViewModel, book: Book, onClose: () -> Unit) {
         }
     }
 }
+
 

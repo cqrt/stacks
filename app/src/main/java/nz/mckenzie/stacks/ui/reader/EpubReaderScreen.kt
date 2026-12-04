@@ -95,6 +95,8 @@ fun EpubReaderScreen(vm: StacksViewModel, state: ReaderState.EpubReady) {
 
     val sheetState = rememberModalBottomSheetState()
 
+    ReaderImmersive()
+
     LaunchedEffect(state.file) {
         runCatching {
             withContext(Dispatchers.IO) { EpubBook.open(state.file, context.cacheDir) }
@@ -494,6 +496,7 @@ private fun applyReadingStyle(
         null,
     )
 }
+
 
 
 
