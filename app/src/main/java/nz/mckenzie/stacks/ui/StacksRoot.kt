@@ -153,6 +153,8 @@ private fun Main(
                     onTheme = vm::setTheme,
                     onDirection = vm::setReadDirection,
                     onFontSize = vm::setFontSize,
+                    onCoverSize = vm::setCoverSize,
+                    onCoverQuality = vm::setCoverQuality,
                     onClearCache = vm::clearCache,
                     onDisconnect = vm::disconnect,
                 )
@@ -179,6 +181,7 @@ private fun Main(
                     images = vm.images,
                     positions = ledger.positions,
                     serverKey = vm.serverKey(),
+                    cover = CoverPreference.from(settings),
                     onBack = vm::closeTop,
                     onOpenBook = { vm.push(Screen.Detail(it)) },
                 )
@@ -201,6 +204,10 @@ private fun Main(
                         onOpenBook = { vm.push(Screen.Detail(it)) },
                         onOpenSeries = vm::openSeries,
                         onSettings = { vm.push(Screen.Settings) },
+                        filters = vm.filters,
+                        cover = CoverPreference.from(settings),
+                        onFilter = vm::applyFilters,
+                        loadCategory = vm::categoryItems,
                     )
 
                     Tab.Reading -> ReadingScreen(
@@ -325,6 +332,8 @@ private fun PreparingReader(vm: StacksViewModel, state: ReaderState.Preparing) {
         }
     }
 }
+
+
 
 
 

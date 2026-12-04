@@ -32,6 +32,8 @@ data class Settings(
     val readDirection: ReadDirection = ReadDirection.LeftToRight,
     val fontSize: Float = 18f,
     val deviceId: String = "",
+    val coverSize: String = "medium",
+    val coverQuality: String = "full",
 ) {
     val hasServer: Boolean get() = serverUrl.isNotBlank()
 }
@@ -52,6 +54,8 @@ class SettingsStore(private val context: Context) {
         val direction = stringPreferencesKey("read_direction")
         val fontSize = stringPreferencesKey("font_size")
         val deviceId = stringPreferencesKey("device_id")
+        val coverSize = stringPreferencesKey("cover_size")
+        val coverQuality = stringPreferencesKey("cover_quality")
     }
 
     val settings: Flow<Settings> = context.settingsData.data.map { prefs ->
@@ -68,6 +72,8 @@ class SettingsStore(private val context: Context) {
             },
             fontSize = prefs[Keys.fontSize]?.toFloatOrNull() ?: 18f,
             deviceId = prefs[Keys.deviceId].orEmpty(),
+            coverSize = prefs[Keys.coverSize] ?: "medium",
+            coverQuality = prefs[Keys.coverQuality] ?: "full",
         )
     }
 
@@ -111,6 +117,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun updateFontSize(size: Float) {
         context.settingsData.edit { it[Keys.fontSize] = size.toString() }
+    }
+
+    suspend fun updateCoverSize(size: String) {
+        context.settingsData.edit { it[Keys.coverSize] = size }
+    }
+
+    suspend fun updateCoverQuality(quality: String) {
+        context.settingsData.edit { it[Keys.coverQuality] = quality }
     }
 
     suspend fun disconnect() {
@@ -169,3 +183,4 @@ internal object SecretBox {
         return generator.generateKey()
     }
 }
+

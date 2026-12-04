@@ -40,6 +40,7 @@ fun SeriesScreen(
     images: Images,
     positions: Map<String, StoredPosition>,
     serverKey: String,
+    cover: CoverPreference,
     onBack: () -> Unit,
     onOpenBook: (Book) -> Unit,
 ) {
@@ -115,7 +116,7 @@ fun SeriesScreen(
             }
 
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 102.dp),
+                columns = GridCells.Adaptive(minSize = cover.minWidthDp.dp),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -129,6 +130,8 @@ fun SeriesScreen(
                         label = book.seriesIndex?.let { index ->
                             if (index % 1.0 == 0.0) "Book ${index.toInt()}" else "Book $index"
                         },
+                        coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
+                        decodeWidth = cover.decodeWidth,
                         onClick = { onOpenBook(book) },
                     )
                 }
@@ -136,4 +139,5 @@ fun SeriesScreen(
         }
     }
 }
+
 

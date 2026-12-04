@@ -38,7 +38,7 @@ android {
         targetSdk = 36
 
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
-        versionName = (project.findProperty("versionName") as String?) ?: "0.3.1"
+        versionName = (project.findProperty("versionName") as String?) ?: "0.4.0"
     }
 
     signingConfigs {
@@ -115,6 +115,7 @@ dependencies {
 
     testImplementation(libs.junit)
 }
+
 
 
 

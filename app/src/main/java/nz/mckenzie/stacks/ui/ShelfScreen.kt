@@ -49,12 +49,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
+import androidx.compose.foundation.shape.CircleShape
 import nz.mckenzie.stacks.data.calibre.Book
+import nz.mckenzie.stacks.data.calibre.CategoryItem
+import nz.mckenzie.stacks.data.calibre.CategoryKind
 import nz.mckenzie.stacks.data.calibre.SeriesEntry
 import nz.mckenzie.stacks.data.positionKey
 import nz.mckenzie.stacks.ui.components.BookCell
 import nz.mckenzie.stacks.ui.components.BookCover
 import nz.mckenzie.stacks.ui.components.ChevronGlyph
+import nz.mckenzie.stacks.ui.components.FunnelGlyph
 import nz.mckenzie.stacks.ui.components.CloseGlyph
 import nz.mckenzie.stacks.ui.components.GearGlyph
 import nz.mckenzie.stacks.ui.components.SearchGlyph
@@ -81,9 +85,14 @@ fun ShelfScreen(
     onOpenBook: (Book) -> Unit,
     onOpenSeries: (SeriesEntry) -> Unit,
     onSettings: () -> Unit,
+    filters: ShelfFilters,
+    cover: CoverPreference,
+    onFilter: (ShelfFilters) -> Unit,
+    loadCategory: suspend (CategoryKind) -> List<CategoryItem>,
 ) {
     var queryText by remember { mutableStateOf(state.query) }
     var sortOpen by remember { mutableStateOf(false) }
+    var filterOpen by remember { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
 
     LaunchedEffect(state.query) {
@@ -110,7 +119,7 @@ fun ShelfScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = subtitle(mode, libraryName, state.total, seriesState.total),
+                    text = subtitle(mode, libraryName, state.total, seriesState.total, filters.read),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -160,6 +169,8 @@ fun ShelfScreen(
             )
             Spacer(Modifier.weight(1f))
             if (mode == ShelfMode.Books) {
+                FilterButton(active = filters.activeCount > 0) { filterOpen = true }
+                Spacer(Modifier.width(8.dp))
                 Box {
                     FilterChip(
                         selected = false,
@@ -174,15 +185,11 @@ fun ShelfScreen(
                         border = null,
                     )
                     DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
-                        listOf(ShelfSort.Title, ShelfSort.Newest, ShelfSort.Author).forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label) },
-                                onClick = {
-                                    sortOpen = false
-                                    onSort(option)
-                                },
-                            )
-                        }
+                        SortMenuItem(ShelfSort.Title, onSort) { sortOpen = false }
+                        SortMenuItem(ShelfSort.Series, onSort) { sortOpen = false }
+                        SortMenuItem(ShelfSort.Author, onSort) { sortOpen = false }
+                        SortMenuItem(ShelfSort.DateAdded, onSort) { sortOpen = false }
+                        SortMenuItem(ShelfSort.DatePublished, onSort) { sortOpen = false }
                     }
                 }
             }
@@ -192,8 +199,51 @@ fun ShelfScreen(
             if (mode == ShelfMode.Series) {
                 SeriesList(seriesState, state.query, images, onRefreshSeries, onOpenSeries)
             } else {
-                BooksGrid(state, images, positions, serverKey, gridState, onRefresh, onOpenBook)
+                BooksGrid(state, images, positions, serverKey, gridState, filters.read, cover, onRefresh, onOpenBook)
             }
+        }
+    }
+
+    if (filterOpen) {
+        FilterSheet(
+            initial = filters,
+            onDismiss = { filterOpen = false },
+            onApply = { picked ->
+                filterOpen = false
+                onFilter(picked)
+            },
+            loadCategory = loadCategory,
+        )
+    }
+}
+
+@Composable
+private fun SortMenuItem(option: ShelfSort, onSort: (ShelfSort) -> Unit, close: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(option.label) },
+        onClick = {
+            close()
+            onSort(option)
+        },
+    )
+}
+
+@Composable
+private fun FilterButton(active: Boolean, onClick: () -> Unit) {
+    Box {
+        IconButton(onClick = onClick) {
+            FunnelGlyph(
+                tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (active) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 10.dp, end = 10.dp)
+                    .size(6.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+            )
         }
     }
 }
@@ -213,12 +263,22 @@ private fun BooksGrid(
     positions: Map<String, StoredPosition>,
     serverKey: String,
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    read: ReadFilter,
+    cover: CoverPreference,
     onRefresh: () -> Unit,
     onOpenBook: (Book) -> Unit,
 ) {
     when {
         state.books.isEmpty() && (state.loading || state.refreshing) -> LoadingShelf()
         state.books.isEmpty() && state.error != null -> ShelfError(state.error, onRefresh)
+        state.books.isEmpty() && state.exhausted && read != ReadFilter.All -> EmptyShelf(
+            title = if (read == ReadFilter.Unread) "Nothing unread." else "Nothing finished yet.",
+            body = if (read == ReadFilter.Unread) {
+                "Everything in this library has been read."
+            } else {
+                "Finish an issue and it will show up here."
+            },
+        )
         state.books.isEmpty() && state.total == 0 && state.query.isNotBlank() -> EmptyShelf(
             title = "Nothing matched that.",
             body = "Try a title, an author, or part of a name.",
@@ -235,7 +295,7 @@ private fun BooksGrid(
             modifier = Modifier.fillMaxSize(),
         ) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 102.dp),
+                columns = GridCells.Adaptive(minSize = cover.minWidthDp.dp),
                 state = gridState,
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -247,6 +307,8 @@ private fun BooksGrid(
                         book = book,
                         images = images,
                         progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
+                        coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
+                        decodeWidth = cover.decodeWidth,
                         onClick = { onOpenBook(book) },
                     )
                 }
@@ -362,14 +424,24 @@ private fun SeriesRow(entry: SeriesEntry, images: Images, onClick: () -> Unit) {
     }
 }
 
-private fun subtitle(mode: ShelfMode, libraryName: String, books: Int, series: Int): String {
-    val count = if (mode == ShelfMode.Books) books else series
-    val noun = if (mode == ShelfMode.Books) "comic" else "series"
+private fun subtitle(
+    mode: ShelfMode,
+    libraryName: String,
+    books: Int,
+    series: Int,
+    read: ReadFilter,
+): String {
     val tail = when {
-        count <= 0 -> null
-        noun == "series" -> "${formatCount(count)} series"
-        count == 1 -> "1 comic"
-        else -> "${formatCount(count)} comics"
+        mode == ShelfMode.Series -> when {
+            series <= 0 -> null
+            else -> "${formatCount(series)} series"
+        }
+
+        read != ReadFilter.All -> read.label.lowercase()
+
+        books <= 0 -> null
+        books == 1 -> "1 comic"
+        else -> "${formatCount(books)} comics"
     }
     return listOfNotNull(libraryName.takeIf { it.isNotBlank() }, tail).joinToString(" · ")
 }
@@ -468,5 +540,9 @@ fun EmptyShelf(title: String, body: String) {
         )
     }
 }
+
+
+
+
 
 

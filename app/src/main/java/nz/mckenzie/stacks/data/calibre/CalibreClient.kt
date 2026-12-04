@@ -130,6 +130,24 @@ class CalibreClient(
         obj["book_ids"]?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.content.toIntOrNull() }
     }
 
+    /** Authors, tags or publishers, for the filter pickers. */
+    suspend fun categoryItems(kind: CategoryKind, libraryId: String, limit: Int = 2000): List<CategoryItem> =
+        withContext(Dispatchers.IO) {
+            val url = url(
+                "/ajax/category/${kind.hex}/$libraryId",
+                mapOf("num" to limit.toString(), "offset" to "0", "sort" to "name", "sort_order" to "asc"),
+            )
+            val obj = callJson(url).jsonObject
+            obj["items"]?.jsonArray.orEmpty().mapNotNull { item ->
+                val o = item as? JsonObject ?: return@mapNotNull null
+                val name = o["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                CategoryItem(
+                    name = name,
+                    count = o["count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                )
+            }
+        }
+
     /** Every issue of a series, in reading order. */
     suspend fun seriesBooks(libraryId: String, seriesName: String): List<Book> =
         withContext(Dispatchers.IO) {

@@ -147,3 +147,20 @@ fun MoreGlyph(tint: Color, size: Dp = 22.dp, modifier: Modifier = Modifier) {
         drawCircle(tint, 1.7f * u, Offset(12f * u, 18.5f * u))
     }
 }
+
+@Composable
+fun FunnelGlyph(tint: Color, size: Dp = 20.dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val u = this.size.minDimension / 24f
+        val path = Path().apply {
+            moveTo(3f * u, 5f * u)
+            lineTo(21f * u, 5f * u)
+            lineTo(13.5f * u, 13.5f * u)
+            lineTo(13.5f * u, 20f * u)
+            lineTo(10.5f * u, 18f * u)
+            lineTo(10.5f * u, 13.5f * u)
+            close()
+        }
+        drawPath(path, tint)
+    }
+}

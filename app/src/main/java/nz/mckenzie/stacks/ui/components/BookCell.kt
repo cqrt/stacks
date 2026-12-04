@@ -33,6 +33,8 @@ fun BookCell(
     progress: StoredPosition?,
     onClick: () -> Unit,
     label: String? = null,
+    coverPath: String? = book.coverPath ?: book.thumbnailPath,
+    decodeWidth: Int = 420,
 ) {
     Column(
         modifier = Modifier
@@ -42,9 +44,10 @@ fun BookCell(
     ) {
         Box {
             BookCover(
-                path = book.coverPath ?: book.thumbnailPath,
+                path = coverPath,
                 title = book.title,
                 images = images,
+                targetWidth = decodeWidth,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(2f / 3f),
@@ -87,3 +90,4 @@ fun BookCell(
         }
     }
 }
+

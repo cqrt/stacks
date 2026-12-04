@@ -52,6 +52,8 @@ fun SettingsScreen(
     onTheme: (String) -> Unit,
     onDirection: (ReadDirection) -> Unit,
     onFontSize: (Float) -> Unit,
+    onCoverSize: (String) -> Unit,
+    onCoverQuality: (String) -> Unit,
     onClearCache: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
@@ -158,6 +160,46 @@ fun SettingsScreen(
             }
         }
 
+        SettingsCard("Shelf") {
+            Text(
+                text = "Cover size",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("small" to "Small", "medium" to "Medium", "large" to "Large").forEachIndexed { index, (key, label) ->
+                    SegmentedButton(
+                        selected = settings.coverSize == key,
+                        onClick = { onCoverSize(key) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
+                    ) { Text(label) }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = "Cover quality",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("thumb" to "Thumbnail", "full" to "Full").forEachIndexed { index, (key, label) ->
+                    SegmentedButton(
+                        selected = settings.coverQuality == key,
+                        onClick = { onCoverQuality(key) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    ) { Text(label) }
+                }
+            }
+            Text(
+                text = "Thumbnail loads a small image. Full loads the cover Calibre shows for the book.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+
         SettingsCard("Storage") {
             Text(
                 text = if (cachedCount == 0) {
@@ -243,3 +285,4 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
 /** Kept so a position can seed the settings preview in a later version. */
 internal fun StoredPosition.summary(): String =
     if (pages > 0) "Page ${page + 1} of $pages" else "${(percent * 100).toInt()}%"
+

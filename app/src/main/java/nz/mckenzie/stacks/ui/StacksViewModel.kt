@@ -29,6 +29,8 @@ import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
 import nz.mckenzie.stacks.data.calibre.CalibreClient
 import nz.mckenzie.stacks.data.calibre.CalibreException
+import nz.mckenzie.stacks.data.calibre.CategoryItem
+import nz.mckenzie.stacks.data.calibre.CategoryKind
 import nz.mckenzie.stacks.data.calibre.SeriesEntry
 import nz.mckenzie.stacks.data.positionKey
 import java.io.File
@@ -55,25 +57,35 @@ data class SeriesBooksState(
 
 sealed interface ShelfSort {
     data object Title : ShelfSort
-    data object Newest : ShelfSort
+    data object Series : ShelfSort
     data object Author : ShelfSort
+    data object DateAdded : ShelfSort
+    data object DatePublished : ShelfSort
 
     val serverName: String
         get() = when (this) {
             Title -> "title"
-            Newest -> "timestamp"
+            Series -> "series"
             Author -> "author_sort"
+            DateAdded -> "timestamp"
+            DatePublished -> "pubdate"
         }
 
     val ascending: Boolean
-        get() = this != Newest
+        get() = this == Title || this == Series || this == Author
 
     val label: String
         get() = when (this) {
             Title -> "Title"
-            Newest -> "Newest"
+            Series -> "Series"
             Author -> "Author"
+            DateAdded -> "Added"
+            DatePublished -> "Published"
         }
+
+    companion object {
+        val all: List<ShelfSort> = listOf(Title, Series, Author, DateAdded, DatePublished)
+    }
 }
 
 data class ShelfState(
@@ -81,12 +93,15 @@ data class ShelfState(
     val sort: ShelfSort = ShelfSort.Title,
     val books: List<Book> = emptyList(),
     val total: Int = 0,
+    val serverOffset: Int = 0,
+    val seenIds: Set<Int> = emptySet(),
+    val exhausted: Boolean = false,
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
     val refreshing: Boolean = false,
     val error: String? = null,
 ) {
-    val finished: Boolean get() = books.size >= total && total > 0
+    val finished: Boolean get() = exhausted || (total > 0 && serverOffset >= total)
 }
 
 sealed interface ReaderState {
@@ -166,6 +181,9 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
     val shelf: StateFlow<ShelfState> = _shelf.asStateFlow()
 
     var shelfMode by mutableStateOf(ShelfMode.Books)
+        private set
+
+    var filters by mutableStateOf(ShelfFilters())
         private set
 
     private val _seriesList = MutableStateFlow(SeriesListState())
@@ -285,6 +303,24 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         loadSeries()
     }
 
+    fun applyFilters(next: ShelfFilters) {
+        filters = next
+        loadShelf(reset = true)
+    }
+
+    fun clearFilters() {
+        applyFilters(ShelfFilters())
+    }
+
+    suspend fun categoryItems(kind: CategoryKind): List<CategoryItem> {
+        val caller = client ?: return emptyList()
+        val library = settings.value.libraryId
+        if (library.isBlank()) return emptyList()
+        return withContext(Dispatchers.IO) {
+            runCatching { caller.categoryItems(kind, library) }.getOrDefault(emptyList())
+        }
+    }
+
     private fun loadSeries() {
         val caller = client ?: return
         val library = settings.value.libraryId.ifBlank { return }
@@ -347,27 +383,51 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         val caller = client ?: return
         val library = settings.value.libraryId.ifBlank { return }
         val state = _shelf.value
-        val offset = if (reset) 0 else state.books.size
+        val picked = filters
+        val expression = shelfQuery(state.query, picked)
+
+        var books = if (reset) emptyList() else state.books
+        var seen = if (reset) emptySet<Int>() else state.seenIds
+        var offset = if (reset) 0 else state.serverOffset
+        var serverTotal = if (reset) 0 else state.total
+        var exhausted = false
+
         _shelf.value = state.copy(
             loading = reset && !refreshing,
             loadingMore = !reset,
             refreshing = refreshing,
             error = null,
         )
+
         try {
-            val page = caller.search(
-                libraryId = library,
-                query = query,
-                offset = offset,
-                limit = PAGE_SIZE,
-                sort = state.sort.serverName,
-                ascending = state.sort.ascending,
-            )
-            val fresh = withContext(Dispatchers.IO) { caller.books(library, page.ids) }
-            val merged = if (reset) fresh else (state.books + fresh).distinctBy { it.id }
+            // A read filter is applied here rather than on the server, so keep
+            // asking for more until there is a screenful that survives it.
+            while (books.size < PAGE_SIZE && !exhausted) {
+                val page = caller.search(
+                    libraryId = library,
+                    query = expression,
+                    offset = offset,
+                    limit = SERVER_PAGE,
+                    sort = state.sort.serverName,
+                    ascending = state.sort.ascending,
+                )
+                serverTotal = page.total
+                if (page.ids.isEmpty()) {
+                    exhausted = true
+                    break
+                }
+                val fetched = withContext(Dispatchers.IO) { caller.books(library, page.ids) }
+                books = books + fetched.filter { readMatches(it, picked.read) && it.id !in seen }
+                seen = seen + fetched.map { it.id }
+                offset += page.ids.size
+                if (offset >= page.total) exhausted = true
+            }
             _shelf.value = _shelf.value.copy(
-                books = merged,
-                total = page.total,
+                books = books,
+                total = serverTotal,
+                serverOffset = offset,
+                seenIds = seen,
+                exhausted = exhausted,
                 loading = false,
                 loadingMore = false,
                 refreshing = false,
@@ -382,6 +442,14 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun readMatches(book: Book, read: ReadFilter): Boolean {
+        if (read == ReadFilter.All) return true
+        val position = ledgerState.value.positions[
+            positionKey(serverKey, book.id, book.primaryFormat.orEmpty())
+        ]
+        val finished = (position?.percent ?: 0f) >= 0.995f
+        return if (read == ReadFilter.Finished) finished else !finished
+    }
     // Reading ----------------------------------------------------------------
 
     fun positionFor(book: Book): StoredPosition? {
@@ -686,14 +754,27 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsStore.updateFontSize(size) }
     }
 
+    fun setCoverSize(size: String) {
+        viewModelScope.launch { settingsStore.updateCoverSize(size) }
+    }
+
+    fun setCoverQuality(quality: String) {
+        viewModelScope.launch { settingsStore.updateCoverQuality(quality) }
+    }
+
     fun serverKey(): String = serverKey
 
     fun currentClient(): CalibreClient? = client
 
     companion object {
         const val PAGE_SIZE = 48
+        const val SERVER_PAGE = 96
     }
 }
+
+
+
+
 
 
 
