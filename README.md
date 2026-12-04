@@ -7,6 +7,8 @@ You point it at the Content server on your computer, and your shelf appears as a
 ## What it does
 
 - **Browse and search the library.** Covers, titles, authors, series. Search runs on the server, so it works the same as Calibre's own search box.
+- **Series.** Switch the shelf to Series to see your collections by name. Open one to get its issues in reading order.
+- **The next issue.** Finish an issue and the next one in the series is a tap away.
 - **Read comics.** Page by page, pinch to zoom, a slider when you want to jump. Tap the right side to go on, the left to go back, the middle for the controls.
 - **Keep books on the phone.** One tap downloads a book and keeps it in the Saved tab, for when there's no signal.
 - **Remember your place.** Stacks saves where you are, and writes it back to the server, so Calibre knows how far through a book you are.
@@ -28,6 +30,8 @@ Progress is only saved on the server for a signed-in user. Without an account, S
 ## Reading
 
 Comics open full screen. Tap the middle of a page for the page slider and the chapter of pages around you. Pinch to zoom in on a panel, and double tap to jump back out.
+
+At the end of an issue, tap forward once more and you get the end card: the next issue in the series, with Read next. It's also in the menu.
 
 Novels (EPUB) open a chapter at a time. Tap the right side to scroll down, the middle for the controls, and the contents button to jump to a chapter. Text size is in the settings.
 
@@ -51,3 +55,4 @@ Books you read without keeping them are cached on the phone for a while. Setting
 Kotlin and Jetpack Compose, with Material 3. It uses the Content server's own JSON API, with digest authentication, because that is what the server speaks over plain HTTP. Comic pages are decoded from the archive one at a time and cached in a small bitmap pool, so a 300 MB book costs one page in memory.
 
 Notes on the server side are in [docs/calibre-api.md](docs/calibre-api.md).
+

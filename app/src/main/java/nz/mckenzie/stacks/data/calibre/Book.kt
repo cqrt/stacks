@@ -79,6 +79,10 @@ data class Book(
 
 data class LibraryInfo(val id: String, val name: String)
 
+data class SeriesEntry(val name: String, val count: Int, val booksPath: String)
+
+data class SeriesPage(val items: List<SeriesEntry>, val total: Int)
+
 data class SearchPage(val ids: List<Int>, val total: Int)
 
 private fun kotlinx.serialization.json.JsonElement.asObject(): JsonObject? =

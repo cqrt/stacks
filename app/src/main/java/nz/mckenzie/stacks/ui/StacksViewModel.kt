@@ -29,10 +29,29 @@ import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
 import nz.mckenzie.stacks.data.calibre.CalibreClient
 import nz.mckenzie.stacks.data.calibre.CalibreException
+import nz.mckenzie.stacks.data.calibre.SeriesEntry
 import nz.mckenzie.stacks.data.positionKey
 import java.io.File
 
 enum class Tab { Shelf, Reading, Saved }
+
+enum class ShelfMode { Books, Series }
+
+enum class NeighbourState { Idle, Loading, Ready, Unavailable }
+
+data class SeriesListState(
+    val items: List<SeriesEntry> = emptyList(),
+    val total: Int = 0,
+    val loading: Boolean = false,
+    val error: String? = null,
+)
+
+data class SeriesBooksState(
+    val name: String = "",
+    val books: List<Book> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null,
+)
 
 sealed interface ShelfSort {
     data object Title : ShelfSort
@@ -95,6 +114,7 @@ sealed interface Screen {
     data object Connect : Screen
     data object Settings : Screen
     data class Detail(val book: Book) : Screen
+    data class Series(val entry: SeriesEntry) : Screen
 }
 
 class StacksViewModel(app: Application) : AndroidViewModel(app) {
@@ -144,6 +164,25 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _shelf = MutableStateFlow(ShelfState())
     val shelf: StateFlow<ShelfState> = _shelf.asStateFlow()
+
+    var shelfMode by mutableStateOf(ShelfMode.Books)
+        private set
+
+    private val _seriesList = MutableStateFlow(SeriesListState())
+    val seriesList: StateFlow<SeriesListState> = _seriesList.asStateFlow()
+
+    private val _seriesBooks = MutableStateFlow(SeriesBooksState())
+    val seriesBooks: StateFlow<SeriesBooksState> = _seriesBooks.asStateFlow()
+
+    /** The issue after the one being read, once the series has been looked up. */
+    var nextIssue by mutableStateOf<Book?>(null)
+        private set
+
+    var neighbourState by mutableStateOf(NeighbourState.Idle)
+        private set
+
+    private val seriesCache = mutableMapOf<String, List<Book>>()
+    private var neighbourJob: Job? = null
 
     private var searchJob: Job? = null
     private var fetchJob: Job? = null
@@ -236,6 +275,59 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         loadShelf(reset = true)
     }
 
+    fun selectShelfMode(mode: ShelfMode) {
+        if (shelfMode == mode) return
+        shelfMode = mode
+        if (mode == ShelfMode.Series && _seriesList.value.items.isEmpty()) loadSeries()
+    }
+
+    fun refreshSeries() {
+        loadSeries()
+    }
+
+    private fun loadSeries() {
+        val caller = client ?: return
+        val library = settings.value.libraryId.ifBlank { return }
+        viewModelScope.launch {
+            _seriesList.value = _seriesList.value.copy(loading = true, error = null)
+            try {
+                val page = withContext(Dispatchers.IO) { caller.seriesPage(library, 0, 1000) }
+                _seriesList.value = SeriesListState(
+                    items = page.items,
+                    total = page.total,
+                    loading = false,
+                )
+            } catch (e: CalibreException) {
+                _seriesList.value = _seriesList.value.copy(
+                    loading = false,
+                    error = e.message ?: "The series list couldn't load.",
+                )
+            }
+        }
+    }
+
+    fun openSeries(entry: SeriesEntry) {
+        push(Screen.Series(entry))
+        val caller = client ?: return
+        val library = settings.value.libraryId
+        viewModelScope.launch {
+            _seriesBooks.value = SeriesBooksState(name = entry.name, loading = true)
+            try {
+                val books = withContext(Dispatchers.IO) {
+                    val ids = caller.booksInSeries(entry.booksPath)
+                    caller.books(library, ids)
+                }
+                _seriesBooks.value = SeriesBooksState(name = entry.name, books = books)
+                if (books.isNotEmpty()) seriesCache[entry.name] = books
+            } catch (e: CalibreException) {
+                _seriesBooks.value = _seriesBooks.value.copy(
+                    loading = false,
+                    error = e.message ?: "That series couldn't load.",
+                )
+            }
+        }
+    }
+
     fun refresh() {
         loadShelf(refresh = true)
     }
@@ -309,6 +401,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         reader = ReaderState.Preparing(book, 0f)
+        prefetchNeighbours(book)
         viewModelScope.launch {
             try {
                 val file = ensureFile(book, format) { progress ->
@@ -336,6 +429,71 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openDownload(record: DownloadRecord) {
         openBook(bookFromRecord(record.bookId, record.format, record.title, record.author, record.thumbPath, record.pages))
+    }
+
+    // The issue after this one ------------------------------------------------
+
+    fun openNextIssue() {
+        val next = nextIssue ?: return
+        nextIssue = null
+        neighbourState = NeighbourState.Idle
+        val top = screens.lastOrNull()
+        if (top is Screen.Detail) {
+            screens[screens.size - 1] = Screen.Detail(next)
+        }
+        openBook(next)
+    }
+
+    private fun openBookId(): Int? = when (val current = reader) {
+        is ReaderState.ComicReady -> current.book.id
+        is ReaderState.EpubReady -> current.book.id
+        is ReaderState.Preparing -> current.book.id
+        else -> null
+    }
+
+    private fun prefetchNeighbours(book: Book) {
+        neighbourJob?.cancel()
+        nextIssue = null
+        neighbourState = NeighbourState.Idle
+
+        val series = book.series?.takeIf { it.isNotBlank() }
+        if (series == null) {
+            neighbourState = NeighbourState.Unavailable
+            return
+        }
+        seriesCache[series]?.let { cached ->
+            neighbours(book, cached)
+            return
+        }
+        val caller = client
+        val library = settings.value.libraryId
+        if (caller == null || library.isBlank()) {
+            neighbourState = NeighbourState.Unavailable
+            return
+        }
+        neighbourState = NeighbourState.Loading
+        neighbourJob = viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { caller.seriesBooks(library, series) } }
+                .onSuccess { list ->
+                    if (list.isNotEmpty()) seriesCache[series] = list
+                    if (openBookId() == book.id) neighbours(book, list)
+                }
+                .onFailure {
+                    if (openBookId() == book.id) neighbourState = NeighbourState.Unavailable
+                }
+        }
+    }
+
+    private fun neighbours(book: Book, seriesBooks: List<Book>) {
+        val at = seriesBooks.indexOfFirst { it.id == book.id }
+        val next = if (at >= 0) {
+            seriesBooks.getOrNull(at + 1)
+        } else {
+            val mine = book.seriesIndex ?: 0.0
+            seriesBooks.firstOrNull { (it.seriesIndex ?: 0.0) > mine }
+        }
+        nextIssue = next
+        neighbourState = if (next != null) NeighbourState.Ready else NeighbourState.Unavailable
     }
 
     fun bookFor(record: DownloadRecord): Book = bookFromRecord(record.bookId, record.format, record.title, record.author, record.thumbPath, record.pages)
@@ -536,6 +694,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         const val PAGE_SIZE = 48
     }
 }
+
 
 
 

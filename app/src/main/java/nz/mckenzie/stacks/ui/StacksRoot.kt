@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +55,8 @@ import nz.mckenzie.stacks.ui.theme.StacksTheme
 fun StacksRoot(vm: StacksViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val shelf by vm.shelf.collectAsStateWithLifecycle()
+    val seriesList by vm.seriesList.collectAsStateWithLifecycle()
+    val seriesBooks by vm.seriesBooks.collectAsStateWithLifecycle()
     val ledger by vm.ledgerState.collectAsStateWithLifecycle()
     val connecting by vm.connecting.collectAsStateWithLifecycle()
     val error by vm.connectionError.collectAsStateWithLifecycle()
@@ -86,7 +89,7 @@ fun StacksRoot(vm: StacksViewModel) {
                         error = error?.message,
                         onConnect = vm::connect,
                     )
-                    else -> Main(vm, settings, shelf, ledger)
+                    else -> Main(vm, settings, shelf, seriesList, seriesBooks, ledger)
                 }
                 vm.reader?.let { ReaderOverlay(vm, it) }
             }
@@ -119,6 +122,8 @@ private fun Main(
     vm: StacksViewModel,
     settings: Settings,
     shelf: ShelfState,
+    seriesList: SeriesListState,
+    seriesBooks: SeriesBooksState,
     ledger: LedgerState,
 ) {
     val screen = vm.currentScreen
@@ -168,18 +173,33 @@ private fun Main(
                     )
                 }
 
+                is Screen.Series -> SeriesScreen(
+                    entry = screen.entry,
+                    state = seriesBooks,
+                    images = vm.images,
+                    positions = ledger.positions,
+                    serverKey = vm.serverKey(),
+                    onBack = vm::closeTop,
+                    onOpenBook = { vm.push(Screen.Detail(it)) },
+                )
+
                 null -> when (vm.tab) {
                     Tab.Shelf -> ShelfScreen(
                         state = shelf,
+                        mode = vm.shelfMode,
+                        seriesState = seriesList,
                         images = vm.images,
                         libraryName = settings.libraryName,
                         positions = ledger.positions,
                         serverKey = vm.serverKey(),
                         onSearch = vm::search,
                         onSort = vm::setSort,
+                        onMode = vm::selectShelfMode,
                         onRefresh = vm::refresh,
                         onLoadMore = vm::loadMore,
+                        onRefreshSeries = vm::refreshSeries,
                         onOpenBook = { vm.push(Screen.Detail(it)) },
+                        onOpenSeries = vm::openSeries,
                         onSettings = { vm.push(Screen.Settings) },
                     )
 
@@ -251,8 +271,8 @@ private fun ReaderOverlay(vm: StacksViewModel, state: ReaderState) {
     ) {
         when (state) {
             is ReaderState.Preparing -> PreparingReader(vm, state)
-            is ReaderState.ComicReady -> ComicReaderScreen(vm, state)
-            is ReaderState.EpubReady -> EpubReaderScreen(vm, state)
+            is ReaderState.ComicReady -> key(state.book.id) { ComicReaderScreen(vm, state) }
+            is ReaderState.EpubReady -> key(state.book.id) { EpubReaderScreen(vm, state) }
             is ReaderState.Failed -> ReaderMessage(state.book.title, state.message) { vm.closeReader() }
         }
     }
@@ -305,6 +325,8 @@ private fun PreparingReader(vm: StacksViewModel, state: ReaderState.Preparing) {
         }
     }
 }
+
+
 
 
 

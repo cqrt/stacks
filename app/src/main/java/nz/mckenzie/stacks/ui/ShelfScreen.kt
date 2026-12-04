@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -47,8 +50,11 @@ import androidx.compose.ui.unit.dp
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
+import nz.mckenzie.stacks.data.calibre.SeriesEntry
 import nz.mckenzie.stacks.data.positionKey
+import nz.mckenzie.stacks.ui.components.BookCell
 import nz.mckenzie.stacks.ui.components.BookCover
+import nz.mckenzie.stacks.ui.components.ChevronGlyph
 import nz.mckenzie.stacks.ui.components.CloseGlyph
 import nz.mckenzie.stacks.ui.components.GearGlyph
 import nz.mckenzie.stacks.ui.components.SearchGlyph
@@ -60,15 +66,20 @@ import nz.mckenzie.stacks.ui.components.formatCount
 @Composable
 fun ShelfScreen(
     state: ShelfState,
+    mode: ShelfMode,
+    seriesState: SeriesListState,
     images: Images,
     libraryName: String,
     positions: Map<String, StoredPosition>,
     serverKey: String,
     onSearch: (String) -> Unit,
     onSort: (ShelfSort) -> Unit,
+    onMode: (ShelfMode) -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
+    onRefreshSeries: () -> Unit,
     onOpenBook: (Book) -> Unit,
+    onOpenSeries: (SeriesEntry) -> Unit,
     onSettings: () -> Unit,
 ) {
     var queryText by remember { mutableStateOf(state.query) }
@@ -98,13 +109,13 @@ fun ShelfScreen(
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                if (libraryName.isNotBlank()) {
-                    Text(
-                        text = libraryName,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = subtitle(mode, libraryName, state.total, seriesState.total),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             IconButton(onClick = onSettings) {
                 GearGlyph(MaterialTheme.colorScheme.onSurfaceVariant)
@@ -125,105 +136,139 @@ fun ShelfScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 2.dp),
+                .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box {
-                FilterChip(
-                    selected = false,
-                    onClick = { sortOpen = true },
-                    label = { Text(state.sort.label) },
-                    leadingIcon = { SortGlyph(MaterialTheme.colorScheme.onSurfaceVariant) },
-                    shape = RoundedCornerShape(999.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    border = null,
-                )
-                DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
-                    listOf(ShelfSort.Title, ShelfSort.Newest, ShelfSort.Author).forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option.label) },
-                            onClick = {
-                                sortOpen = false
-                                onSort(option)
-                            },
-                        )
+            FilterChip(
+                selected = mode == ShelfMode.Books,
+                onClick = { onMode(ShelfMode.Books) },
+                label = { Text("Books") },
+                leadingIcon = null,
+                shape = RoundedCornerShape(999.dp),
+                colors = chipColours(mode == ShelfMode.Books),
+                border = null,
+            )
+            Spacer(Modifier.width(8.dp))
+            FilterChip(
+                selected = mode == ShelfMode.Series,
+                onClick = { onMode(ShelfMode.Series) },
+                label = { Text("Series") },
+                leadingIcon = null,
+                shape = RoundedCornerShape(999.dp),
+                colors = chipColours(mode == ShelfMode.Series),
+                border = null,
+            )
+            Spacer(Modifier.weight(1f))
+            if (mode == ShelfMode.Books) {
+                Box {
+                    FilterChip(
+                        selected = false,
+                        onClick = { sortOpen = true },
+                        label = { Text(state.sort.label) },
+                        leadingIcon = { SortGlyph(MaterialTheme.colorScheme.onSurfaceVariant) },
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        border = null,
+                    )
+                    DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                        listOf(ShelfSort.Title, ShelfSort.Newest, ShelfSort.Author).forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label) },
+                                onClick = {
+                                    sortOpen = false
+                                    onSort(option)
+                                },
+                            )
+                        }
                     }
                 }
-            }
-            Spacer(Modifier.weight(1f))
-            if (state.total > 0) {
-                Text(
-                    text = if (state.total == 1) "1 comic" else "${formatCount(state.total)} comics",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
 
         Box(Modifier.weight(1f)) {
-            when {
-                state.books.isEmpty() && (state.loading || state.refreshing) -> LoadingShelf()
-                state.books.isEmpty() && state.error != null -> ShelfError(state.error, onRefresh)
-                state.books.isEmpty() && state.total == 0 && state.query.isNotBlank() -> EmptyShelf(
-                    title = "Nothing matched that.",
-                    body = "Try a title, an author, or part of a name.",
-                )
+            if (mode == ShelfMode.Series) {
+                SeriesList(seriesState, state.query, images, onRefreshSeries, onOpenSeries)
+            } else {
+                BooksGrid(state, images, positions, serverKey, gridState, onRefresh, onOpenBook)
+            }
+        }
+    }
+}
 
-                state.books.isEmpty() -> EmptyShelf(
-                    title = "This shelf is bare.",
-                    body = "The server answered, but there are no books in this library.",
-                )
+@Composable
+private fun chipColours(selected: Boolean) = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primary,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    labelColor = MaterialTheme.colorScheme.onSurface,
+)
 
-                else -> PullToRefreshBox(
-                    isRefreshing = state.refreshing,
-                    onRefresh = onRefresh,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 102.dp),
-                        state = gridState,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            start = 20.dp,
-                            end = 20.dp,
-                            top = 8.dp,
-                            bottom = 28.dp,
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(state.books, key = { it.id }) { book ->
-                            BookCell(
-                                book = book,
-                                images = images,
-                                progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
-                                onClick = { onOpenBook(book) },
+@Composable
+private fun BooksGrid(
+    state: ShelfState,
+    images: Images,
+    positions: Map<String, StoredPosition>,
+    serverKey: String,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    onRefresh: () -> Unit,
+    onOpenBook: (Book) -> Unit,
+) {
+    when {
+        state.books.isEmpty() && (state.loading || state.refreshing) -> LoadingShelf()
+        state.books.isEmpty() && state.error != null -> ShelfError(state.error, onRefresh)
+        state.books.isEmpty() && state.total == 0 && state.query.isNotBlank() -> EmptyShelf(
+            title = "Nothing matched that.",
+            body = "Try a title, an author, or part of a name.",
+        )
+
+        state.books.isEmpty() -> EmptyShelf(
+            title = "This shelf is bare.",
+            body = "The server answered, but there are no books in this library.",
+        )
+
+        else -> PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 102.dp),
+                state = gridState,
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(state.books, key = { it.id }) { book ->
+                    BookCell(
+                        book = book,
+                        images = images,
+                        progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
+                        onClick = { onOpenBook(book) },
+                    )
+                }
+                if (state.loadingMore) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary,
                             )
-                        }
-                        if (state.loadingMore) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(56.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(22.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
                         }
                     }
                 }
             }
 
-            if (state.error != null && state.books.isNotEmpty()) {
+            if (state.error != null) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -241,6 +286,92 @@ fun ShelfScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SeriesList(
+    state: SeriesListState,
+    query: String,
+    images: Images,
+    onRefresh: () -> Unit,
+    onOpen: (SeriesEntry) -> Unit,
+) {
+    val shown = state.items.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
+    when {
+        state.loading && state.items.isEmpty() -> LoadingShelf()
+        state.error != null && state.items.isEmpty() -> ShelfError(state.error, onRefresh)
+        shown.isEmpty() && query.isNotBlank() -> EmptyShelf(
+            title = "No series matched that.",
+            body = "Try the first word of the series.",
+        )
+
+        shown.isEmpty() -> EmptyShelf(
+            title = "No series yet.",
+            body = "Books with a series set in Calibre are grouped here.",
+        )
+
+        else -> LazyColumn(
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(shown, key = { it.name }) { entry ->
+                SeriesRow(entry, images) { onOpen(entry) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeriesRow(entry: SeriesEntry, images: Images, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BookCover(
+            path = null,
+            title = entry.name,
+            images = images,
+            corner = 8.dp,
+            modifier = Modifier
+                .width(44.dp)
+                .aspectRatio(2f / 3f),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = entry.name,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = if (entry.count == 1) "1 issue" else "${formatCount(entry.count)} issues",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ChevronGlyph(MaterialTheme.colorScheme.onSurfaceVariant, pointsLeft = false, size = 20.dp)
+    }
+}
+
+private fun subtitle(mode: ShelfMode, libraryName: String, books: Int, series: Int): String {
+    val count = if (mode == ShelfMode.Books) books else series
+    val noun = if (mode == ShelfMode.Books) "comic" else "series"
+    val tail = when {
+        count <= 0 -> null
+        noun == "series" -> "${formatCount(count)} series"
+        count == 1 -> "1 comic"
+        else -> "${formatCount(count)} comics"
+    }
+    return listOfNotNull(libraryName.takeIf { it.isNotBlank() }, tail).joinToString(" · ")
 }
 
 @Composable
@@ -277,66 +408,6 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, modifier
             IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(24.dp)) {
                 CloseGlyph(MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
             }
-        }
-    }
-}
-
-@Composable
-private fun BookCell(
-    book: Book,
-    images: Images,
-    progress: StoredPosition?,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(2.dp),
-    ) {
-        Box {
-            BookCover(
-                path = book.coverPath ?: book.thumbnailPath,
-                title = book.title,
-                images = images,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(2f / 3f),
-            )
-            val fraction = progress?.percent ?: 0f
-            if (fraction > 0.004f) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f)),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                            .height(3.dp)
-                            .background(MaterialTheme.colorScheme.primary),
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = book.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (book.authors.isNotEmpty()) {
-            Text(
-                text = book.authorLine,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
@@ -397,9 +468,5 @@ fun EmptyShelf(title: String, body: String) {
         )
     }
 }
-
-
-
-
 
 

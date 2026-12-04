@@ -91,6 +91,60 @@ class CalibreClient(
         ids.mapNotNull { id -> obj[id.toString()]?.let { Book.from(id, it.jsonObject) } }
     }
 
+    // Series ------------------------------------------------------------------
+
+    /** The series category is named by its hex-encoded name in category URLs. */
+    private val seriesCategory = "736572696573"
+
+    suspend fun seriesPage(libraryId: String, offset: Int, limit: Int): SeriesPage =
+        withContext(Dispatchers.IO) {
+            val url = url(
+                "/ajax/category/$seriesCategory/$libraryId",
+                mapOf(
+                    "num" to limit.toString(),
+                    "offset" to offset.toString(),
+                    "sort" to "name",
+                    "sort_order" to "asc",
+                ),
+            )
+            val obj = callJson(url).jsonObject
+            val items = obj["items"]?.jsonArray.orEmpty().mapNotNull { item ->
+                val o = item as? JsonObject ?: return@mapNotNull null
+                val name = o["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                val path = o["url"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                SeriesEntry(
+                    name = name,
+                    count = o["count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                    booksPath = path,
+                )
+            }
+            SeriesPage(
+                items = items,
+                total = obj["total_num"]?.jsonPrimitive?.content?.toIntOrNull() ?: items.size,
+            )
+        }
+
+    suspend fun booksInSeries(path: String): List<Int> = withContext(Dispatchers.IO) {
+        val url = url(path, mapOf("num" to "500", "offset" to "0", "sort" to "series_index", "sort_order" to "asc"))
+        val obj = callJson(url).jsonObject
+        obj["book_ids"]?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.content.toIntOrNull() }
+    }
+
+    /** Every issue of a series, in reading order. */
+    suspend fun seriesBooks(libraryId: String, seriesName: String): List<Book> =
+        withContext(Dispatchers.IO) {
+            val clean = seriesName.replace("\"", "")
+            val ids = search(
+                libraryId = libraryId,
+                query = "series:\"$clean\"",
+                offset = 0,
+                limit = 500,
+                sort = "series_index",
+                ascending = true,
+            ).ids
+            books(libraryId, ids)
+        }
+
     /** A relative cover path from the book metadata, as a full address. */
     fun absolute(path: String?): HttpUrl? = path?.let { url(it) }
 

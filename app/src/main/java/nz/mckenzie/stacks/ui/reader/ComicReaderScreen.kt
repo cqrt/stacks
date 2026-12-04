@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -35,6 +37,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
+import nz.mckenzie.stacks.ui.components.BookCover
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -70,8 +77,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nz.mckenzie.stacks.data.PageLoad
 import nz.mckenzie.stacks.data.ReadDirection
+import nz.mckenzie.stacks.data.calibre.Book
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.comic.ComicArchive
+import nz.mckenzie.stacks.ui.NeighbourState
 import nz.mckenzie.stacks.ui.ReaderState
 import nz.mckenzie.stacks.ui.StacksViewModel
 import nz.mckenzie.stacks.ui.components.BackGlyph
@@ -89,6 +98,7 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
     var failure by remember { mutableStateOf<String?>(null) }
     var chrome by remember { mutableStateOf(false) }
     var chromeMenu by remember { mutableStateOf(false) }
+    var showEnd by remember { mutableStateOf(false) }
     var rtl by remember { mutableStateOf(settings.readDirection == ReadDirection.RightToLeft) }
 
     LaunchedEffect(state.file) {
@@ -154,6 +164,7 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
                                 backward && pagerState.currentPage > 0 -> scope.launch {
                                     pagerState.animateScrollToPage(pagerState.currentPage - 1)
                                 }
+                                forward -> showEnd = true
                                 else -> chrome = !chrome
                             }
                         },
@@ -193,6 +204,15 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
                                     MoreGlyph(Color.White)
                                 }
                                 DropdownMenu(expanded = chromeMenu, onDismissRequest = { chromeMenu = false }) {
+                                    vm.nextIssue?.let { next ->
+                                        DropdownMenuItem(
+                                            text = { Text("Next issue") },
+                                            onClick = {
+                                                chromeMenu = false
+                                                vm.openNextIssue()
+                                            },
+                                        )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(if (rtl) "Read left to right" else "Read right to left") },
                                         onClick = {
@@ -255,6 +275,14 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
                             )
                         }
                     }
+                }
+
+                if (showEnd) {
+                    EndOfIssue(
+                        vm = vm,
+                        book = state.book,
+                        onClose = { showEnd = false },
+                    )
                 }
             }
         }
@@ -407,4 +435,129 @@ internal fun ReaderMessage(title: String, message: String, onClose: () -> Unit) 
 }
 
 
+
+
+@Composable
+private fun EndOfIssue(vm: StacksViewModel, book: Book, onClose: () -> Unit) {
+    val next = vm.nextIssue
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.72f))
+                .pointerInput(Unit) { detectTapGestures { onClose() } },
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(16.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(18.dp),
+        ) {
+            Text(
+                text = "End of the issue",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = book.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            book.series?.let { series ->
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = buildString {
+                        append(series)
+                        book.seriesIndex?.let { index ->
+                            append(" · Book ")
+                            append(if (index % 1.0 == 0.0) index.toInt().toString() else index.toString())
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            when {
+                vm.neighbourState == NeighbourState.Loading -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "Looking for the next issue…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                vm.neighbourState == NeighbourState.Ready && next != null -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BookCover(
+                        path = next.thumbnailPath,
+                        title = next.title,
+                        images = vm.images,
+                        corner = 6.dp,
+                        modifier = Modifier
+                            .width(44.dp)
+                            .aspectRatio(2f / 3f),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = next.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        next.seriesIndex?.let { index ->
+                            Text(
+                                text = "Book " + if (index % 1.0 == 0.0) index.toInt().toString() else index.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Button(
+                        onClick = {
+                            onClose()
+                            vm.openNextIssue()
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                    ) { Text("Read next") }
+                }
+
+                else -> Text(
+                    text = if (book.series == null) {
+                        "This one isn't in a series."
+                    } else {
+                        "The next issue isn't on the shelf, or the server is out of reach."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) {
+                Text("Not now")
+            }
+        }
+    }
+}
 
