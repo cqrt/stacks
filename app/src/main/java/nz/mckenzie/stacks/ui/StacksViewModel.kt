@@ -1,0 +1,542 @@
+package nz.mckenzie.stacks.ui
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import nz.mckenzie.stacks.data.DownloadRecord
+import nz.mckenzie.stacks.data.Images
+import nz.mckenzie.stacks.data.Ledger
+import nz.mckenzie.stacks.data.LedgerState
+import nz.mckenzie.stacks.data.ReadDirection
+import nz.mckenzie.stacks.data.Settings
+import nz.mckenzie.stacks.data.SettingsStore
+import nz.mckenzie.stacks.data.StoredPosition
+import nz.mckenzie.stacks.data.calibre.Book
+import nz.mckenzie.stacks.data.calibre.CalibreClient
+import nz.mckenzie.stacks.data.calibre.CalibreException
+import nz.mckenzie.stacks.data.positionKey
+import java.io.File
+
+enum class Tab { Shelf, Reading, Saved }
+
+sealed interface ShelfSort {
+    data object Title : ShelfSort
+    data object Newest : ShelfSort
+    data object Author : ShelfSort
+
+    val serverName: String
+        get() = when (this) {
+            Title -> "title"
+            Newest -> "timestamp"
+            Author -> "author_sort"
+        }
+
+    val ascending: Boolean
+        get() = this != Newest
+
+    val label: String
+        get() = when (this) {
+            Title -> "Title"
+            Newest -> "Newest"
+            Author -> "Author"
+        }
+}
+
+data class ShelfState(
+    val query: String = "",
+    val sort: ShelfSort = ShelfSort.Title,
+    val books: List<Book> = emptyList(),
+    val total: Int = 0,
+    val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val refreshing: Boolean = false,
+    val error: String? = null,
+) {
+    val finished: Boolean get() = books.size >= total && total > 0
+}
+
+sealed interface ReaderState {
+    data class Preparing(val book: Book, val progress: Float) : ReaderState
+    data class ComicReady(
+        val book: Book,
+        val format: String,
+        val file: File,
+        val position: StoredPosition,
+    ) : ReaderState
+
+    data class EpubReady(
+        val book: Book,
+        val format: String,
+        val file: File,
+        val position: StoredPosition,
+    ) : ReaderState
+
+    data class Failed(val book: Book, val message: String) : ReaderState
+}
+
+data class ConnectionError(val message: String)
+
+sealed interface Screen {
+    data object Connect : Screen
+    data object Settings : Screen
+    data class Detail(val book: Book) : Screen
+}
+
+class StacksViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val settingsStore = SettingsStore(app)
+    private val ledger = Ledger(app)
+
+    val settings: StateFlow<Settings> = settingsStore.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
+
+    val ledgerState: StateFlow<LedgerState> = ledger.state
+
+    private var client: CalibreClient? = null
+    private var deviceId: String = "stacks"
+    private var serverKey: String = ""
+
+    val images = Images { client }
+
+    // Connection -------------------------------------------------------------
+
+    private val _connecting = MutableStateFlow(false)
+    val connecting: StateFlow<Boolean> = _connecting.asStateFlow()
+
+    private val _connectionError = MutableStateFlow<ConnectionError?>(null)
+    val connectionError: StateFlow<ConnectionError?> = _connectionError.asStateFlow()
+
+    var started by mutableStateOf(false)
+        private set
+
+    // Navigation -------------------------------------------------------------
+
+    var tab by mutableStateOf(Tab.Shelf)
+        private set
+
+    private val screens = mutableStateListOf<Screen>()
+    val screenStack: List<Screen> get() = screens
+
+    val currentScreen: Screen? get() = screens.lastOrNull()
+
+    var reader by mutableStateOf<ReaderState?>(null)
+        private set
+
+    var savingBookId by mutableStateOf<Int?>(null)
+        private set
+
+    // Shelf ------------------------------------------------------------------
+
+    private val _shelf = MutableStateFlow(ShelfState())
+    val shelf: StateFlow<ShelfState> = _shelf.asStateFlow()
+
+    private var searchJob: Job? = null
+    private var fetchJob: Job? = null
+    private var query: String = ""
+
+    init {
+        viewModelScope.launch {
+            ledger.load()
+            val saved = settingsStore.settings.first()
+            deviceId = settingsStore.ensureDeviceId()
+            if (saved.hasServer) {
+                client = CalibreClient(saved.serverUrl, saved.username, saved.password)
+                serverKey = Ledger.serverKey(saved.serverUrl)
+                loadShelf(refresh = true)
+            }
+            started = true
+        }
+    }
+
+    fun connect(url: String, username: String, password: String) {
+        if (_connecting.value) return
+        viewModelScope.launch {
+            _connecting.value = true
+            _connectionError.value = null
+            try {
+                val candidate = CalibreClient(url, username, password)
+                val info = candidate.checkConnection()
+                val normalized = candidate.base.toString().trimEnd('/')
+                settingsStore.saveServer(normalized, username, password, info.id, info.name)
+                client = candidate
+                serverKey = Ledger.serverKey(normalized)
+                images.clear()
+                deviceId = settingsStore.ensureDeviceId()
+                screens.clear()
+                tab = Tab.Shelf
+                loadShelf(refresh = true)
+            } catch (e: CalibreException) {
+                _connectionError.value = ConnectionError(e.message ?: "That didn't work.")
+            } finally {
+                _connecting.value = false
+            }
+        }
+    }
+
+    fun dismissConnectionError() {
+        _connectionError.value = null
+    }
+
+    fun disconnect() {
+        viewModelScope.launch {
+            settingsStore.disconnect()
+            client = null
+            serverKey = ""
+            images.clear()
+            screens.clear()
+            reader = null
+            _shelf.value = ShelfState()
+            tab = Tab.Shelf
+        }
+    }
+
+    // Shelf actions ----------------------------------------------------------
+
+    fun selectTab(next: Tab) {
+        tab = next
+        screens.clear()
+    }
+
+    fun push(screen: Screen) {
+        screens.add(screen)
+    }
+
+    fun closeTop() {
+        if (screens.isNotEmpty()) screens.removeAt(screens.size - 1)
+    }
+
+    fun search(text: String) {
+        query = text.trim()
+        _shelf.value = _shelf.value.copy(query = text)
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(320)
+            loadShelf(reset = true)
+        }
+    }
+
+    fun setSort(sort: ShelfSort) {
+        if (_shelf.value.sort == sort) return
+        _shelf.value = _shelf.value.copy(sort = sort)
+        loadShelf(reset = true)
+    }
+
+    fun refresh() {
+        loadShelf(refresh = true)
+    }
+
+    fun loadMore() {
+        val state = _shelf.value
+        if (state.loading || state.loadingMore || state.finished || state.error != null) return
+        viewModelScope.launch { loadPage(reset = false) }
+    }
+
+    private fun loadShelf(reset: Boolean = false, refresh: Boolean = false) {
+        fetchJob?.cancel()
+        fetchJob = viewModelScope.launch { loadPage(reset = true, refreshing = refresh) }
+    }
+
+    private suspend fun loadPage(reset: Boolean, refreshing: Boolean = false) {
+        val caller = client ?: return
+        val library = settings.value.libraryId.ifBlank { return }
+        val state = _shelf.value
+        val offset = if (reset) 0 else state.books.size
+        _shelf.value = state.copy(
+            loading = reset && !refreshing,
+            loadingMore = !reset,
+            refreshing = refreshing,
+            error = null,
+        )
+        try {
+            val page = caller.search(
+                libraryId = library,
+                query = query,
+                offset = offset,
+                limit = PAGE_SIZE,
+                sort = state.sort.serverName,
+                ascending = state.sort.ascending,
+            )
+            val fresh = withContext(Dispatchers.IO) { caller.books(library, page.ids) }
+            val merged = if (reset) fresh else (state.books + fresh).distinctBy { it.id }
+            _shelf.value = _shelf.value.copy(
+                books = merged,
+                total = page.total,
+                loading = false,
+                loadingMore = false,
+                refreshing = false,
+            )
+        } catch (e: CalibreException) {
+            _shelf.value = _shelf.value.copy(
+                loading = false,
+                loadingMore = false,
+                refreshing = false,
+                error = e.message ?: "The shelf couldn't load.",
+            )
+        }
+    }
+
+    // Reading ----------------------------------------------------------------
+
+    fun positionFor(book: Book): StoredPosition? {
+        val format = book.primaryFormat ?: return null
+        return ledgerState.value.positions[positionKey(serverKey, book.id, format)]
+    }
+
+    fun downloadFor(book: Book): DownloadRecord? {
+        val format = book.primaryFormat ?: return null
+        return ledgerState.value.downloads["${book.id}:$format"]
+    }
+
+    fun openBook(book: Book) {
+        val format = book.primaryFormat
+        if (format == null) {
+            reader = ReaderState.Failed(book, "This book has no file Stacks can open.")
+            return
+        }
+        reader = ReaderState.Preparing(book, 0f)
+        viewModelScope.launch {
+            try {
+                val file = ensureFile(book, format) { progress ->
+                    val current = reader
+                    if (current is ReaderState.Preparing) {
+                        reader = current.copy(progress = progress)
+                    }
+                }
+                val position = resolvePosition(book, format)
+                reader = when (format) {
+                    "epub" -> ReaderState.EpubReady(book, format, file, position)
+                    "pdf" -> ReaderState.Failed(book, "PDFs aren't supported yet.")
+                    else -> ReaderState.ComicReady(book, format, file, position)
+                }
+            } catch (e: Exception) {
+                reader = ReaderState.Failed(book, e.message ?: "The book couldn't be opened.")
+            }
+        }
+    }
+
+    fun openStoredPosition(position: StoredPosition) {
+        if (position.bookId <= 0) return
+        openBook(bookFromRecord(position.bookId, position.format, position.title, position.author, position.thumbPath, position.pages))
+    }
+
+    fun openDownload(record: DownloadRecord) {
+        openBook(bookFromRecord(record.bookId, record.format, record.title, record.author, record.thumbPath, record.pages))
+    }
+
+    fun bookFor(record: DownloadRecord): Book = bookFromRecord(record.bookId, record.format, record.title, record.author, record.thumbPath, record.pages)
+
+    private fun bookFromRecord(
+        id: Int,
+        format: String,
+        title: String,
+        author: String,
+        thumbPath: String?,
+        pages: Int,
+    ): Book = Book(
+        id = id,
+        title = title.ifBlank { "Untitled" },
+        authors = if (author.isBlank()) emptyList() else author.split(", "),
+        series = null,
+        seriesIndex = null,
+        formats = listOf(format),
+        thumbnailPath = thumbPath,
+        coverPath = thumbPath,
+        addedAt = null,
+        tags = emptyList(),
+        summary = null,
+        pageCount = pages.takeIf { it > 0 },
+        sizeBytes = null,
+    )
+
+    fun closeReader() {
+        val current = reader
+        if (current is ReaderState.ComicReady) pushPosition(current.book, current.format)
+        if (current is ReaderState.EpubReady) pushPosition(current.book, current.format)
+        reader = null
+    }
+
+    private suspend fun resolvePosition(book: Book, format: String): StoredPosition {
+        val key = positionKey(serverKey, book.id, format)
+        val local = ledger.position(key)
+        val caller = client
+        val remote = if (caller != null) {
+            runCatching { caller.getPosition(settings.value.libraryId, book.id, format) }.getOrNull()
+        } else {
+            null
+        }
+        val decoded = StoredPosition.decode(remote?.cfi)
+        val fromServer = decoded?.copy(bookId = book.id, format = format)
+        return when {
+            fromServer != null && (local == null || fromServer.updatedAt > local.updatedAt) -> fromServer
+            local != null -> local
+            else -> StoredPosition(bookId = book.id, format = format, page = 0, pages = book.pageCount ?: 0)
+        }
+    }
+
+    private suspend fun ensureFile(book: Book, format: String, onProgress: (Float) -> Unit): File {
+        val target = ledger.fileFor(book.id, format)
+        if (target.exists() && target.length() > 0) return target
+        val caller = client ?: throw CalibreException("You're not connected to a server.")
+        val response = caller.open("/get/$format/${book.id}/${settings.value.libraryId}")
+        response.use { r ->
+            val total = r.body?.contentLength() ?: -1L
+            withContext(Dispatchers.IO) {
+                target.parentFile?.mkdirs()
+                val temp = File(target.parentFile, "${target.name}.part")
+                (r.body?.byteStream() ?: throw CalibreException("The server sent no file.")).use { input ->
+                    temp.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var written = 0L
+                        var lastReport = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            output.write(buffer, 0, read)
+                            written += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastReport > 120) {
+                                lastReport = now
+                                val fraction = if (total > 0) (written.toFloat() / total) else 0f
+                                onProgress(fraction.coerceIn(0f, 1f))
+                            }
+                        }
+                    }
+                }
+                if (!temp.renameTo(target)) {
+                    temp.copyTo(target, overwrite = true)
+                    temp.delete()
+                }
+            }
+        }
+        onProgress(1f)
+        val existing = ledgerState.value.downloads["${book.id}:$format"]
+        ledger.recordDownload(
+            DownloadRecord(
+                bookId = book.id,
+                format = format,
+                fileName = target.name,
+                bytes = target.length(),
+                savedAt = System.currentTimeMillis(),
+                saved = existing?.saved == true,
+                title = book.title,
+                author = book.authorLine,
+                thumbPath = book.thumbnailPath,
+                pages = book.pageCount ?: 0,
+            ),
+        )
+        return target
+    }
+
+    fun saveOffline(book: Book) {
+        val format = book.primaryFormat ?: return
+        if (savingBookId == book.id) return
+        viewModelScope.launch {
+            savingBookId = book.id
+            runCatching {
+                val file = ensureFile(book, format) {}
+                val record = ledgerState.value.downloads["${book.id}:$format"]
+                if (record != null) {
+                    ledger.recordDownload(record.copy(saved = true, bytes = file.length()))
+                }
+            }
+            savingBookId = null
+        }
+    }
+
+    fun removeDownload(book: Book) {
+        val format = book.primaryFormat ?: return
+        viewModelScope.launch { ledger.forgetDownload("${book.id}:$format") }
+    }
+
+    fun clearCache() {
+        viewModelScope.launch { ledger.clearCache() }
+    }
+
+    // Positions --------------------------------------------------------------
+
+    private val pendingPushes = mutableMapOf<String, Job>()
+    private val lastPushed = mutableMapOf<String, StoredPosition>()
+
+    fun recordPosition(book: Book, format: String, position: StoredPosition) {
+        val key = positionKey(serverKey, book.id, format)
+        val stamped = position.copy(
+            updatedAt = System.currentTimeMillis(),
+            title = book.title,
+            author = book.authorLine,
+            thumbPath = book.thumbnailPath,
+            bookId = book.id,
+            format = format,
+        )
+        viewModelScope.launch { ledger.setPosition(key, stamped) }
+        lastPushed[key] = stamped
+        pendingPushes[key]?.cancel()
+        pendingPushes[key] = viewModelScope.launch {
+            delay(4000)
+            pushToServer(book, format, stamped)
+        }
+    }
+
+    fun pushPosition(book: Book, format: String) {
+        val key = positionKey(serverKey, book.id, format)
+        val position = lastPushed[key] ?: ledgerState.value.positions[key] ?: return
+        pendingPushes[key]?.cancel()
+        pendingPushes.remove(key)
+        viewModelScope.launch { pushToServer(book, format, position) }
+    }
+
+    private suspend fun pushToServer(book: Book, format: String, position: StoredPosition) {
+        val caller = client ?: return
+        val library = settings.value.libraryId
+        runCatching {
+            caller.putPosition(
+                libraryId = library,
+                bookId = book.id,
+                format = format,
+                device = "stacks-$deviceId",
+                cfi = position.encode(),
+                fraction = position.percent.coerceIn(0f, 1f),
+            )
+        }
+    }
+
+    // Preferences ------------------------------------------------------------
+
+    fun setTheme(theme: String) {
+        viewModelScope.launch { settingsStore.updateTheme(theme) }
+    }
+
+    fun setReadDirection(direction: ReadDirection) {
+        viewModelScope.launch { settingsStore.updateDirection(direction) }
+    }
+
+    fun setFontSize(size: Float) {
+        viewModelScope.launch { settingsStore.updateFontSize(size) }
+    }
+
+    fun serverKey(): String = serverKey
+
+    fun currentClient(): CalibreClient? = client
+
+    companion object {
+        const val PAGE_SIZE = 48
+    }
+}
+
+
+
+

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app draws its own surfaces; this only sets the window up before
+         Compose takes over, so there is no white flash on a dark shelf. -->
+    <style name="Theme.Stacks" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/shelf_black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="shelf_black">#FF0F0F10</color>
+    <color name="shelf_paper">#FFFAF6EE</color>
+    <color name="icon_background">#FF141416</color>
+</resources>

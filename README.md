@@ -1,0 +1,53 @@
+# Stacks
+
+A reader for your comics and books, straight from your Calibre library.
+
+You point it at the Content server on your computer, and your shelf appears as a wall of covers. Tap one, and it opens.
+
+## What it does
+
+- **Browse and search the library.** Covers, titles, authors, series. Search runs on the server, so it works the same as Calibre's own search box.
+- **Read comics.** Page by page, pinch to zoom, a slider when you want to jump. Tap the right side to go on, the left to go back, the middle for the controls.
+- **Keep books on the phone.** One tap downloads a book and keeps it in the Saved tab, for when there's no signal.
+- **Remember your place.** Stacks saves where you are, and writes it back to the server, so Calibre knows how far through a book you are.
+
+## Getting it onto your phone
+
+Open the [latest release](https://github.com/cqrt/stacks/releases/latest) and install the APK. Android will ask whether to allow the install; that's normal for an app that doesn't come from the Play Store.
+
+Later releases install over the top without losing your place.
+
+## Connecting
+
+In Calibre, open Connect/share and start the content server. It shows an address and a port, usually something like `192.168.1.20:8080`.
+
+Type that address into Stacks, with a username and password from the server's user accounts.
+
+Progress is only saved on the server for a signed-in user. Without an account, Stacks still reads, but your place stays on the phone.
+
+## Reading
+
+Comics open full screen. Tap the middle of a page for the page slider and the chapter of pages around you. Pinch to zoom in on a panel, and double tap to jump back out.
+
+Novels (EPUB) open a chapter at a time. Tap the right side to scroll down, the middle for the controls, and the contents button to jump to a chapter. Text size is in the settings.
+
+Reading right to left, as manga is printed, is a switch in the settings.
+
+## Keeping books offline
+
+Open a book, then tap Keep offline. It lands in the Saved tab and stays until you remove it.
+
+Books you read without keeping them are cached on the phone for a while. Settings has Clear cache for those.
+
+## What it doesn't do yet
+
+- PDFs and audiobooks.
+- Calibre-Web or other OPDS servers. This talks to Calibre's own Content server.
+- Adding or editing books. It's a reader.
+- EPUB layout is plain: chapters scroll, images fit the width, and a fixed-layout cover may not look like Calibre's own viewer.
+
+## How it's built
+
+Kotlin and Jetpack Compose, with Material 3. It uses the Content server's own JSON API, with digest authentication, because that is what the server speaks over plain HTTP. Comic pages are decoded from the archive one at a time and cached in a small bitmap pool, so a 300 MB book costs one page in memory.
+
+Notes on the server side are in [docs/calibre-api.md](docs/calibre-api.md).

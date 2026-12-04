@@ -1,0 +1,47 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Dalvik
+*.dex
+*.class
+
+# Generated
+bin/
+gen/
+out/
+release/
+
+# Gradle
+.gradle/
+build/
+
+# Local configuration - never commit
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.iws
+*.hprof
+.DS_Store
+
+# Kotlin
+.kotlin/
+
+# Logs and captures
+*.log
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local test builds staged for a device
+dist/
+
+# OpenChamber scratch made while working on the app
+.openchamber/
