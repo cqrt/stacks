@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -133,8 +134,19 @@ fun SearchGlyph(tint: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {
 fun GearGlyph(tint: Color, size: Dp = 22.dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
         val u = this.size.minDimension / 24f
-        drawCircle(tint, radius = 7.2f * u, center = Offset(12f * u, 12f * u), style = Stroke(width = 2.4f * u))
-        drawCircle(tint, radius = 2.4f * u, center = Offset(12f * u, 12f * u))
+        val middle = center
+        repeat(8) { tooth ->
+            rotate(tooth * 45f, middle) {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(middle.x - 1.6f * u, middle.y - 11f * u),
+                    size = Size(3.2f * u, 4.2f * u),
+                    cornerRadius = CornerRadius(1.1f * u),
+                )
+            }
+        }
+        drawCircle(tint, radius = 8.1f * u, center = middle, style = Stroke(width = 2.8f * u))
+        drawCircle(tint, radius = 2.5f * u, center = middle)
     }
 }
 
@@ -177,3 +189,4 @@ fun TickGlyph(tint: Color, size: Dp = 14.dp, modifier: Modifier = Modifier) {
         drawPath(path, tint, style = Stroke(width = 3f * u, cap = StrokeCap.Round))
     }
 }
+

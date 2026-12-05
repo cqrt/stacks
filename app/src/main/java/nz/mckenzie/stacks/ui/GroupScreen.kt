@@ -1,5 +1,6 @@
 package nz.mckenzie.stacks.ui
 
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
@@ -24,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -37,7 +40,8 @@ import nz.mckenzie.stacks.data.positionKey
 import nz.mckenzie.stacks.ui.components.BackGlyph
 import nz.mckenzie.stacks.ui.components.BookCell
 import nz.mckenzie.stacks.ui.components.BookRow
-import nz.mckenzie.stacks.ui.components.BookRow
+import nz.mckenzie.stacks.ui.components.FilterButton
+import nz.mckenzie.stacks.ui.components.SettingsButton
 import nz.mckenzie.stacks.ui.components.formatCount
 
 /** One group — a series, an author, a publisher or a tag — and the books in it. */
@@ -54,12 +58,22 @@ fun GroupScreen(
     tapReads: Boolean,
     longReads: Boolean,
     readMarks: Boolean,
+    filters: ShelfFilters,
+    onFilter: (ShelfFilters) -> Unit,
+    onSettings: () -> Unit,
     onBack: () -> Unit,
     onOpenBook: (Book) -> Unit,
     onOpenDetails: (Book) -> Unit,
 ) {
     val books = if (state.name == entry.name && state.mode == mode) state.books else emptyList()
     val noun = if (mode == ShelfMode.Series) "issue" else "book"
+    var filterOpen by remember { mutableStateOf(false) }
+    val shown = books.filter { book ->
+        if (filters.read == ReadFilter.All) return@filter true
+        val position = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())]
+        val finished = (position?.percent ?: 0f) >= 0.995f
+        if (filters.read == ReadFilter.Finished) finished else !finished
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -85,6 +99,8 @@ fun GroupScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            FilterButton(active = filters.activeCount > 0) { filterOpen = true }
+            SettingsButton(onClick = onSettings)
         }
 
         when {
@@ -112,7 +128,7 @@ fun GroupScreen(
                 TextButton(onClick = onBack) { Text("Back") }
             }
 
-            books.isEmpty() -> Column(
+            shown.isEmpty() -> Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(32.dp),
@@ -120,13 +136,21 @@ fun GroupScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "Nothing in here.",
+                    text = when {
+                        filters.read == ReadFilter.Unread && books.isNotEmpty() -> "Nothing unread."
+                        filters.read == ReadFilter.Finished && books.isNotEmpty() -> "Nothing finished yet."
+                        else -> "Nothing in here."
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Calibre listed this ${mode.label.lowercase()} but no books point at it.",
+                    text = if (books.isEmpty()) {
+                        "Calibre listed this ${mode.label.lowercase()} but no books point at it."
+                    } else {
+                        "Try the filter again with All."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -152,7 +176,7 @@ fun GroupScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(books, key = { it.id }) { book ->
+                        items(shown, key = { it.id }) { book ->
                             BookRow(
                                 book = book,
                                 images = images,
@@ -168,13 +192,13 @@ fun GroupScreen(
                     }
                 } else {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = cover.minWidthDp.dp),
+                        columns = GridCells.Fixed(cover.columns),
                         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(books, key = { it.id }) { book ->
+                        items(shown, key = { it.id }) { book ->
                             BookCell(
                                 book = book,
                                 images = images,
@@ -195,4 +219,14 @@ fun GroupScreen(
 
 
 
+    if (filterOpen) {
+        FilterSheet(
+            initial = filters,
+            onDismiss = { filterOpen = false },
+            onApply = { picked ->
+                filterOpen = false
+                onFilter(picked)
+            },
+        )
+    }
 }

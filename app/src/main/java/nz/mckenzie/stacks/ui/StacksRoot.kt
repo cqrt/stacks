@@ -173,6 +173,7 @@ private fun Main(
                         download = ledger.downloads["${book.id}:$format"],
                         saving = vm.savingBookId == book.id,
                         onBack = vm::closeTop,
+                        onSettings = { vm.push(Screen.Settings) },
                         onRead = { vm.openBook(book) },
                         onKeep = { vm.saveOffline(book) },
                         onRemove = { vm.removeDownload(book) },
@@ -194,6 +195,9 @@ private fun Main(
                     onBack = vm::closeTop,
                     onOpenBook = vm::openBook,
                     onOpenDetails = { vm.push(Screen.Detail(it)) },
+                    filters = vm.filters,
+                    onFilter = vm::applyFilters,
+                    onSettings = { vm.push(Screen.Settings) },
                 )
 
                 null -> when (vm.tab) {
@@ -231,6 +235,7 @@ private fun Main(
                             .sortedByDescending { it.updatedAt },
                         images = vm.images,
                         onContinue = vm::openStoredPosition,
+                        onSettings = { vm.push(Screen.Settings) },
                     )
 
                     Tab.Saved -> SavedScreen(
@@ -244,6 +249,7 @@ private fun Main(
                                 ?.let(vm::openDownload)
                         },
                         onRemove = { record -> vm.removeDownload(vm.bookFor(record)) },
+                        onSettings = { vm.push(Screen.Settings) },
                     )
                 }
             }
@@ -347,6 +353,7 @@ private fun PreparingReader(vm: StacksViewModel, state: ReaderState.Preparing) {
         }
     }
 }
+
 
 
 

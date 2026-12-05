@@ -19,19 +19,20 @@ data class ShelfFilters(val read: ReadFilter = ReadFilter.All) {
 
 /** How big the covers are drawn, and whether the sharp version is fetched. */
 data class CoverPreference(
-    val minWidthDp: Int,
+    val columns: Int,
     val decodeWidth: Int,
     val thumbnail: Boolean,
 ) {
     companion object {
         fun from(settings: Settings): CoverPreference {
-            val (width, decode) = when (settings.coverSize) {
-                "small" -> 84 to 300
-                "large" -> 132 to 560
-                else -> 102 to 420
+            val (columns, decode) = when (settings.coverSize) {
+                "small" -> 6 to 300
+                "medium" -> 5 to 420
+                else -> 4 to 560
             }
-            return CoverPreference(width, decode, settings.coverQuality == "thumb")
+            return CoverPreference(columns, decode, settings.coverQuality == "thumb")
         }
     }
 }
+
 

@@ -33,6 +33,7 @@ import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
 import nz.mckenzie.stacks.ui.components.BackGlyph
+import nz.mckenzie.stacks.ui.components.GearGlyph
 import nz.mckenzie.stacks.ui.components.BookCover
 import nz.mckenzie.stacks.ui.components.formatBytes
 import nz.mckenzie.stacks.ui.components.formatPercent
@@ -47,6 +48,7 @@ fun DetailScreen(
     download: DownloadRecord?,
     saving: Boolean,
     onBack: () -> Unit,
+    onSettings: () -> Unit,
     onRead: () -> Unit,
     onKeep: () -> Unit,
     onRemove: () -> Unit,
@@ -75,6 +77,14 @@ fun DetailScreen(
                     .align(Alignment.TopStart),
             ) {
                 BackGlyph(MaterialTheme.colorScheme.onBackground)
+            }
+            IconButton(
+                onClick = onSettings,
+                modifier = Modifier
+                    .padding(8.dp)
+                    .align(Alignment.TopEnd),
+            ) {
+                GearGlyph(MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(
                 modifier = Modifier
@@ -256,4 +266,5 @@ private fun plainText(html: String): String =
         .toString()
         .replace(Regex("\\n{3,}"), "\n\n")
         .trim()
+
 

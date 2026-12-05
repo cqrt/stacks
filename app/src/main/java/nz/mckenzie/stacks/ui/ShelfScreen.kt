@@ -60,9 +60,10 @@ import nz.mckenzie.stacks.ui.components.BookCover
 import nz.mckenzie.stacks.ui.components.BookRow
 import nz.mckenzie.stacks.ui.components.ChevronGlyph
 import nz.mckenzie.stacks.ui.components.CloseGlyph
-import nz.mckenzie.stacks.ui.components.FunnelGlyph
+import nz.mckenzie.stacks.ui.components.FilterButton
 import nz.mckenzie.stacks.ui.components.GearGlyph
 import nz.mckenzie.stacks.ui.components.SearchGlyph
+import nz.mckenzie.stacks.ui.components.SettingsButton
 import nz.mckenzie.stacks.ui.components.ShelfGlyph
 import nz.mckenzie.stacks.ui.components.SortGlyph
 import nz.mckenzie.stacks.ui.components.formatCount
@@ -132,9 +133,7 @@ fun ShelfScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onSettings) {
-                GearGlyph(MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            SettingsButton(onClick = onSettings)
         }
 
         SearchField(
@@ -261,26 +260,6 @@ private fun SortMenuItem(option: ShelfSort, onSort: (ShelfSort) -> Unit, close: 
 }
 
 @Composable
-private fun FilterButton(active: Boolean, onClick: () -> Unit) {
-    Box {
-        IconButton(onClick = onClick) {
-            FunnelGlyph(
-                tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (active) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 10.dp, end = 10.dp)
-                    .size(6.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
-            )
-        }
-    }
-}
-
-@Composable
 private fun BooksGrid(
     state: ShelfState,
     images: Images,
@@ -366,7 +345,7 @@ private fun BooksGrid(
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = cover.minWidthDp.dp),
+                    columns = GridCells.Fixed(cover.columns),
                     state = gridState,
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -628,6 +607,8 @@ fun EmptyShelf(title: String, body: String) {
         )
     }
 }
+
+
 
 
 

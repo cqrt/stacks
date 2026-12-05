@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
+import nz.mckenzie.stacks.ui.theme.ReadGreen
 
 /** The same book as [BookCell], laid out as a row instead of a tile. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -103,16 +104,17 @@ fun BookRow(
                 modifier = Modifier
                     .padding(end = 4.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .background(ReadGreen)
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "Read",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = androidx.compose.ui.graphics.Color.White,
                 )
             }
         }
     }
 }
+

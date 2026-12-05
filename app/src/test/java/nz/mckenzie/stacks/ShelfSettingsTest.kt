@@ -24,17 +24,17 @@ class ShelfSettingsTest {
     @Test
     fun `cover sizes map to a grid width and a decode width`() {
         val small = CoverPreference.from(Settings(coverSize = "small", coverQuality = "full"))
-        assertEquals(84, small.minWidthDp)
+        assertEquals(6, small.columns)
         assertEquals(300, small.decodeWidth)
         assertFalse(small.thumbnail)
 
         val large = CoverPreference.from(Settings(coverSize = "large", coverQuality = "thumb"))
-        assertEquals(132, large.minWidthDp)
+        assertEquals(4, large.columns)
         assertEquals(560, large.decodeWidth)
         assertTrue(large.thumbnail)
 
         val medium = CoverPreference.from(Settings())
-        assertEquals(102, medium.minWidthDp)
+        assertEquals(5, medium.columns)
         assertEquals(420, medium.decodeWidth)
     }
 
@@ -55,3 +55,4 @@ class ShelfSettingsTest {
         assertFalse(ShelfMode.Books.isGroup)
     }
 }
+

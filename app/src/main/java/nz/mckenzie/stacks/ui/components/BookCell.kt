@@ -19,11 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
+import nz.mckenzie.stacks.ui.theme.ReadGreen
 
 /**
  * One book in a grid: cover, title, and either the author or something more
@@ -66,10 +68,10 @@ fun BookCell(
                         .padding(6.dp)
                         .size(22.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(ReadGreen),
                     contentAlignment = Alignment.Center,
                 ) {
-                    TickGlyph(MaterialTheme.colorScheme.onPrimary, size = 13.dp)
+                    TickGlyph(Color.White, size = 13.dp)
                 }
             }
             val fraction = progress?.percent ?: 0f
@@ -110,3 +112,4 @@ fun BookCell(
         }
     }
 }
+

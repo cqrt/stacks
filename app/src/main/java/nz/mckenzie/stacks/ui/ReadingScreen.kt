@@ -29,6 +29,7 @@ import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.key
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.ui.components.BookCover
+import nz.mckenzie.stacks.ui.components.SettingsButton
 import nz.mckenzie.stacks.ui.components.TrashGlyph
 import nz.mckenzie.stacks.ui.components.formatBytes
 import nz.mckenzie.stacks.ui.components.formatPercent
@@ -38,19 +39,28 @@ fun ReadingScreen(
     positions: List<StoredPosition>,
     images: Images,
     onContinue: (StoredPosition) -> Unit,
+    onSettings: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Text(
-            text = "Reading",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 8.dp, top = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Reading",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            SettingsButton(onClick = onSettings)
+        }
         Text(
             text = if (positions.isEmpty()) "Books you start show up here." else "Pick up where you left off.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 12.dp),
         )
         if (positions.isEmpty()) {
             EmptyShelf(
@@ -148,20 +158,29 @@ fun SavedScreen(
     images: Images,
     onOpen: (Int) -> Unit,
     onRemove: (DownloadRecord) -> Unit,
+    onSettings: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Text(
-            text = "Saved",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 8.dp, top = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Saved",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            SettingsButton(onClick = onSettings)
+        }
         Text(
             text = if (downloads.isEmpty()) "Keep books on the phone for reading with no signal." else
                 "${downloads.size} kept for offline reading.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 12.dp),
         )
         if (downloads.isEmpty()) {
             EmptyShelf(
@@ -236,6 +255,7 @@ private fun SavedRow(
         }
     }
 }
+
 
 
 

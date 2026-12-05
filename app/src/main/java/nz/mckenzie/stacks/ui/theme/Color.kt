@@ -25,3 +25,7 @@ internal val PaperAccent = Color(0xFF8A4F12)
 internal val PaperAccentContainer = Color(0xFFF0DFC6)
 
 internal val ErrorRed = Color(0xFFE06C5A)
+
+// Finished books get a green tick, the one colour that means "done" everywhere.
+internal val ReadGreen = Color(0xFF3F9C52)
+
