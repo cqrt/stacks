@@ -7,8 +7,8 @@ You point it at the Content server on your computer, and your shelf appears as a
 ## What it does
 
 - **Browse and search the library.** Covers, titles, authors, series. Search runs on the server, so it works the same as Calibre's own search box.
-- **Series.** Switch the shelf to Series to see your collections by name. Open one to get its issues in reading order.
-- **Filters and sort.** Narrow the shelf by author, tag, publisher, or what you haven't read. Sort by title, series, date added or date published.
+- **Groups.** Switch the shelf to Series, Authors, Publishers or Tags to browse by those instead of one long list. Open a group to get its books, with a series in reading order.
+- **Filter and sort.** Narrow the whole shelf to what you haven't read, and sort by title, series, date added or date published.
 - **The next issue.** Finish an issue and the next one in the series is a tap away.
 - **Read comics.** Page by page, pinch to zoom, a slider when you want to jump. Tap the right side to go on, the left to go back, the middle for the controls.
 - **Keep books on the phone.** One tap downloads a book and keeps it in the Saved tab, for when there's no signal.
@@ -60,6 +60,7 @@ The size of the covers, and whether to load the small thumbnail or the full cove
 Kotlin and Jetpack Compose, with Material 3. It uses the Content server's own JSON API, with digest authentication, because that is what the server speaks over plain HTTP. Comic pages are decoded from the archive one at a time and cached in a small bitmap pool, so a 300 MB book costs one page in memory.
 
 Notes on the server side are in [docs/calibre-api.md](docs/calibre-api.md).
+
 
 
 

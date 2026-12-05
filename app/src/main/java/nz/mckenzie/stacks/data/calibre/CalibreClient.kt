@@ -91,62 +91,46 @@ class CalibreClient(
         ids.mapNotNull { id -> obj[id.toString()]?.let { Book.from(id, it.jsonObject) } }
     }
 
-    // Series ------------------------------------------------------------------
+    // Groups ------------------------------------------------------------------
 
-    /** The series category is named by its hex-encoded name in category URLs. */
-    private val seriesCategory = "736572696573"
-
-    suspend fun seriesPage(libraryId: String, offset: Int, limit: Int): SeriesPage =
-        withContext(Dispatchers.IO) {
-            val url = url(
-                "/ajax/category/$seriesCategory/$libraryId",
-                mapOf(
-                    "num" to limit.toString(),
-                    "offset" to offset.toString(),
-                    "sort" to "name",
-                    "sort_order" to "asc",
-                ),
-            )
-            val obj = callJson(url).jsonObject
-            val items = obj["items"]?.jsonArray.orEmpty().mapNotNull { item ->
-                val o = item as? JsonObject ?: return@mapNotNull null
-                val name = o["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                val path = o["url"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                SeriesEntry(
-                    name = name,
-                    count = o["count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
-                    booksPath = path,
-                )
-            }
-            SeriesPage(
-                items = items,
-                total = obj["total_num"]?.jsonPrimitive?.content?.toIntOrNull() ?: items.size,
+    /** A category such as series or authors, named by its hex-encoded name. */
+    suspend fun groupPage(
+        categoryHex: String,
+        libraryId: String,
+        offset: Int,
+        limit: Int,
+    ): GroupPage = withContext(Dispatchers.IO) {
+        val url = url(
+            "/ajax/category/$categoryHex/$libraryId",
+            mapOf(
+                "num" to limit.toString(),
+                "offset" to offset.toString(),
+                "sort" to "name",
+                "sort_order" to "asc",
+            ),
+        )
+        val obj = callJson(url).jsonObject
+        val items = obj["items"]?.jsonArray.orEmpty().mapNotNull { item ->
+            val o = item as? JsonObject ?: return@mapNotNull null
+            val name = o["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val path = o["url"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            GroupEntry(
+                name = name,
+                count = o["count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                booksPath = path,
             )
         }
+        GroupPage(
+            items = items,
+            total = obj["total_num"]?.jsonPrimitive?.content?.toIntOrNull() ?: items.size,
+        )
+    }
 
-    suspend fun booksInSeries(path: String): List<Int> = withContext(Dispatchers.IO) {
-        val url = url(path, mapOf("num" to "500", "offset" to "0", "sort" to "series_index", "sort_order" to "asc"))
+    suspend fun booksInGroup(path: String, sort: String): List<Int> = withContext(Dispatchers.IO) {
+        val url = url(path, mapOf("num" to "500", "offset" to "0", "sort" to sort, "sort_order" to "asc"))
         val obj = callJson(url).jsonObject
         obj["book_ids"]?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.content.toIntOrNull() }
     }
-
-    /** Authors, tags or publishers, for the filter pickers. */
-    suspend fun categoryItems(kind: CategoryKind, libraryId: String, limit: Int = 2000): List<CategoryItem> =
-        withContext(Dispatchers.IO) {
-            val url = url(
-                "/ajax/category/${kind.hex}/$libraryId",
-                mapOf("num" to limit.toString(), "offset" to "0", "sort" to "name", "sort_order" to "asc"),
-            )
-            val obj = callJson(url).jsonObject
-            obj["items"]?.jsonArray.orEmpty().mapNotNull { item ->
-                val o = item as? JsonObject ?: return@mapNotNull null
-                val name = o["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                CategoryItem(
-                    name = name,
-                    count = o["count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
-                )
-            }
-        }
 
     /** Every issue of a series, in reading order. */
     suspend fun seriesBooks(libraryId: String, seriesName: String): List<Book> =
@@ -304,6 +288,7 @@ class CalibreClient(
 }
 
 data class ServerPosition(val device: String?, val cfi: String?, val fraction: Float)
+
 
 
 

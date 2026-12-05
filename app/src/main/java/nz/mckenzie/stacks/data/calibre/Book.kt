@@ -79,18 +79,9 @@ data class Book(
 
 data class LibraryInfo(val id: String, val name: String)
 
-data class SeriesEntry(val name: String, val count: Int, val booksPath: String)
+data class GroupEntry(val name: String, val count: Int, val booksPath: String)
 
-data class SeriesPage(val items: List<SeriesEntry>, val total: Int)
-
-/** The three categories a book can be narrowed by. Names are hex in the API. */
-enum class CategoryKind(val hex: String, val label: String) {
-    Authors("617574686f7273", "Author"),
-    Tags("74616773", "Tag"),
-    Publishers("7075626c6973686572", "Publisher"),
-}
-
-data class CategoryItem(val name: String, val count: Int)
+data class GroupPage(val items: List<GroupEntry>, val total: Int)
 
 data class SearchPage(val ids: List<Int>, val total: Int)
 
@@ -105,3 +96,4 @@ private fun kotlinx.serialization.json.JsonElement.stringOrNull(): String? =
 
 private fun kotlinx.serialization.json.JsonElement.jsonArrayOrEmpty(): List<kotlinx.serialization.json.JsonElement>? =
     (this as? JsonArray)?.toList()
+

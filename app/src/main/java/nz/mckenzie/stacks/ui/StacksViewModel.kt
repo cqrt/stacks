@@ -29,26 +29,34 @@ import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
 import nz.mckenzie.stacks.data.calibre.CalibreClient
 import nz.mckenzie.stacks.data.calibre.CalibreException
-import nz.mckenzie.stacks.data.calibre.CategoryItem
-import nz.mckenzie.stacks.data.calibre.CategoryKind
-import nz.mckenzie.stacks.data.calibre.SeriesEntry
+import nz.mckenzie.stacks.data.calibre.GroupEntry
 import nz.mckenzie.stacks.data.positionKey
 import java.io.File
 
 enum class Tab { Shelf, Reading, Saved }
 
-enum class ShelfMode { Books, Series }
+enum class ShelfMode(val label: String, val categoryHex: String?, val bookSort: String) {
+    Books("Books", null, "title"),
+    Series("Series", "736572696573", "series_index"),
+    Authors("Authors", "617574686f7273", "title"),
+    Publishers("Publishers", "7075626c6973686572", "title"),
+    Tags("Tags", "74616773", "title");
+
+    val isGroup: Boolean get() = categoryHex != null
+}
 
 enum class NeighbourState { Idle, Loading, Ready, Unavailable }
 
-data class SeriesListState(
-    val items: List<SeriesEntry> = emptyList(),
+data class GroupListState(
+    val mode: ShelfMode = ShelfMode.Series,
+    val items: List<GroupEntry> = emptyList(),
     val total: Int = 0,
     val loading: Boolean = false,
     val error: String? = null,
 )
 
-data class SeriesBooksState(
+data class GroupBooksState(
+    val mode: ShelfMode = ShelfMode.Series,
     val name: String = "",
     val books: List<Book> = emptyList(),
     val loading: Boolean = false,
@@ -129,7 +137,7 @@ sealed interface Screen {
     data object Connect : Screen
     data object Settings : Screen
     data class Detail(val book: Book) : Screen
-    data class Series(val entry: SeriesEntry) : Screen
+    data class Group(val mode: ShelfMode, val entry: GroupEntry) : Screen
 }
 
 class StacksViewModel(app: Application) : AndroidViewModel(app) {
@@ -186,11 +194,11 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
     var filters by mutableStateOf(ShelfFilters())
         private set
 
-    private val _seriesList = MutableStateFlow(SeriesListState())
-    val seriesList: StateFlow<SeriesListState> = _seriesList.asStateFlow()
+    private val _groupList = MutableStateFlow(GroupListState())
+    val groupList: StateFlow<GroupListState> = _groupList.asStateFlow()
 
-    private val _seriesBooks = MutableStateFlow(SeriesBooksState())
-    val seriesBooks: StateFlow<SeriesBooksState> = _seriesBooks.asStateFlow()
+    private val _groupBooks = MutableStateFlow(GroupBooksState())
+    val groupBooks: StateFlow<GroupBooksState> = _groupBooks.asStateFlow()
 
     /** The issue after the one being read, once the series has been looked up. */
     var nextIssue by mutableStateOf<Book?>(null)
@@ -296,11 +304,13 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
     fun selectShelfMode(mode: ShelfMode) {
         if (shelfMode == mode) return
         shelfMode = mode
-        if (mode == ShelfMode.Series && _seriesList.value.items.isEmpty()) loadSeries()
+        if (mode.isGroup && (_groupList.value.mode != mode || _groupList.value.items.isEmpty())) {
+            loadGroups(mode)
+        }
     }
 
-    fun refreshSeries() {
-        loadSeries()
+    fun refreshGroups() {
+        loadGroups(shelfMode)
     }
 
     fun applyFilters(next: ShelfFilters) {
@@ -312,58 +322,52 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         applyFilters(ShelfFilters())
     }
 
-    suspend fun categoryItems(kind: CategoryKind): List<CategoryItem> {
-        val caller = client ?: return emptyList()
-        val library = settings.value.libraryId
-        if (library.isBlank()) return emptyList()
-        return withContext(Dispatchers.IO) {
-            runCatching { caller.categoryItems(kind, library) }.getOrDefault(emptyList())
-        }
-    }
-
-    private fun loadSeries() {
+    private fun loadGroups(mode: ShelfMode) {
         val caller = client ?: return
+        val category = mode.categoryHex ?: return
         val library = settings.value.libraryId.ifBlank { return }
         viewModelScope.launch {
-            _seriesList.value = _seriesList.value.copy(loading = true, error = null)
+            _groupList.value = GroupListState(mode = mode, loading = true)
             try {
-                val page = withContext(Dispatchers.IO) { caller.seriesPage(library, 0, 1000) }
-                _seriesList.value = SeriesListState(
+                val page = withContext(Dispatchers.IO) { caller.groupPage(category, library, 0, 1000) }
+                _groupList.value = GroupListState(
+                    mode = mode,
                     items = page.items,
                     total = page.total,
-                    loading = false,
                 )
             } catch (e: CalibreException) {
-                _seriesList.value = _seriesList.value.copy(
+                _groupList.value = GroupListState(
+                    mode = mode,
                     loading = false,
-                    error = e.message ?: "The series list couldn't load.",
+                    error = e.message ?: "That list couldn't load.",
                 )
             }
         }
     }
 
-    fun openSeries(entry: SeriesEntry) {
-        push(Screen.Series(entry))
+    fun openGroup(entry: GroupEntry) {
+        val mode = shelfMode
+        if (!mode.isGroup) return
+        push(Screen.Group(mode, entry))
         val caller = client ?: return
         val library = settings.value.libraryId
         viewModelScope.launch {
-            _seriesBooks.value = SeriesBooksState(name = entry.name, loading = true)
+            _groupBooks.value = GroupBooksState(mode = mode, name = entry.name, loading = true)
             try {
                 val books = withContext(Dispatchers.IO) {
-                    val ids = caller.booksInSeries(entry.booksPath)
+                    val ids = caller.booksInGroup(entry.booksPath, mode.bookSort)
                     caller.books(library, ids)
                 }
-                _seriesBooks.value = SeriesBooksState(name = entry.name, books = books)
-                if (books.isNotEmpty()) seriesCache[entry.name] = books
+                _groupBooks.value = GroupBooksState(mode = mode, name = entry.name, books = books)
+                if (mode == ShelfMode.Series && books.isNotEmpty()) seriesCache[entry.name] = books
             } catch (e: CalibreException) {
-                _seriesBooks.value = _seriesBooks.value.copy(
+                _groupBooks.value = _groupBooks.value.copy(
                     loading = false,
-                    error = e.message ?: "That series couldn't load.",
+                    error = e.message ?: "That list couldn't load.",
                 )
             }
         }
     }
-
     fun refresh() {
         loadShelf(refresh = true)
     }
@@ -373,7 +377,6 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         if (state.loading || state.loadingMore || state.finished || state.error != null) return
         viewModelScope.launch { loadPage(reset = false) }
     }
-
     private fun loadShelf(reset: Boolean = false, refresh: Boolean = false) {
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch { loadPage(reset = true, refreshing = refresh) }
@@ -384,7 +387,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         val library = settings.value.libraryId.ifBlank { return }
         val state = _shelf.value
         val picked = filters
-        val expression = shelfQuery(state.query, picked)
+        val expression = state.query.trim()
 
         var books = if (reset) emptyList() else state.books
         var seen = if (reset) emptySet<Int>() else state.seenIds
@@ -450,18 +453,6 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         val finished = (position?.percent ?: 0f) >= 0.995f
         return if (read == ReadFilter.Finished) finished else !finished
     }
-    // Reading ----------------------------------------------------------------
-
-    fun positionFor(book: Book): StoredPosition? {
-        val format = book.primaryFormat ?: return null
-        return ledgerState.value.positions[positionKey(serverKey, book.id, format)]
-    }
-
-    fun downloadFor(book: Book): DownloadRecord? {
-        val format = book.primaryFormat ?: return null
-        return ledgerState.value.downloads["${book.id}:$format"]
-    }
-
     fun openBook(book: Book) {
         val format = book.primaryFormat
         if (format == null) {
@@ -771,6 +762,10 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         const val SERVER_PAGE = 96
     }
 }
+
+
+
+
 
 
 

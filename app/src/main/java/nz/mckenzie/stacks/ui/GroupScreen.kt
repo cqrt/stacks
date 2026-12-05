@@ -22,21 +22,24 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
-import nz.mckenzie.stacks.data.calibre.SeriesEntry
+import nz.mckenzie.stacks.data.calibre.GroupEntry
 import nz.mckenzie.stacks.data.positionKey
 import nz.mckenzie.stacks.ui.components.BackGlyph
 import nz.mckenzie.stacks.ui.components.BookCell
 import nz.mckenzie.stacks.ui.components.formatCount
 
+/** One group — a series, an author, a publisher or a tag — and the books in it. */
 @Composable
-fun SeriesScreen(
-    entry: SeriesEntry,
-    state: SeriesBooksState,
+fun GroupScreen(
+    mode: ShelfMode,
+    entry: GroupEntry,
+    state: GroupBooksState,
     images: Images,
     positions: Map<String, StoredPosition>,
     serverKey: String,
@@ -44,6 +47,9 @@ fun SeriesScreen(
     onBack: () -> Unit,
     onOpenBook: (Book) -> Unit,
 ) {
+    val books = if (state.name == entry.name && state.mode == mode) state.books else emptyList()
+    val noun = if (mode == ShelfMode.Series) "issue" else "book"
+
     Column(Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -63,14 +69,13 @@ fun SeriesScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (entry.count == 1) "1 issue" else "${formatCount(entry.count)} issues",
+                    text = if (entry.count == 1) "1 $noun" else "${formatCount(entry.count)} ${noun}s",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        val books = if (state.name == entry.name) state.books else emptyList()
         when {
             state.loading && books.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
@@ -88,9 +93,10 @@ fun SeriesScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = state.error,
+                    text = state.error!!,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
                 TextButton(onClick = onBack) { Text("Back") }
             }
@@ -103,15 +109,16 @@ fun SeriesScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "No issues in this series.",
+                    text = "Nothing in here.",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Calibre listed the series, but no books point at it.",
+                    text = "Calibre listed this ${mode.label.lowercase()} but no books point at it.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
 
@@ -127,8 +134,12 @@ fun SeriesScreen(
                         book = book,
                         images = images,
                         progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
-                        label = book.seriesIndex?.let { index ->
-                            if (index % 1.0 == 0.0) "Book ${index.toInt()}" else "Book $index"
+                        label = when (mode) {
+                            ShelfMode.Series -> book.seriesIndex?.let { index ->
+                                if (index % 1.0 == 0.0) "Book ${index.toInt()}" else "Book $index"
+                            }
+
+                            else -> book.seriesLine
                         },
                         coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
                         decodeWidth = cover.decodeWidth,
@@ -139,5 +150,3 @@ fun SeriesScreen(
         }
     }
 }
-
-

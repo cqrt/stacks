@@ -55,8 +55,8 @@ import nz.mckenzie.stacks.ui.theme.StacksTheme
 fun StacksRoot(vm: StacksViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val shelf by vm.shelf.collectAsStateWithLifecycle()
-    val seriesList by vm.seriesList.collectAsStateWithLifecycle()
-    val seriesBooks by vm.seriesBooks.collectAsStateWithLifecycle()
+    val groupList by vm.groupList.collectAsStateWithLifecycle()
+    val groupBooks by vm.groupBooks.collectAsStateWithLifecycle()
     val ledger by vm.ledgerState.collectAsStateWithLifecycle()
     val connecting by vm.connecting.collectAsStateWithLifecycle()
     val error by vm.connectionError.collectAsStateWithLifecycle()
@@ -89,7 +89,7 @@ fun StacksRoot(vm: StacksViewModel) {
                         error = error?.message,
                         onConnect = vm::connect,
                     )
-                    else -> Main(vm, settings, shelf, seriesList, seriesBooks, ledger)
+                    else -> Main(vm, settings, shelf, groupList, groupBooks, ledger)
                 }
                 vm.reader?.let { ReaderOverlay(vm, it) }
             }
@@ -122,8 +122,8 @@ private fun Main(
     vm: StacksViewModel,
     settings: Settings,
     shelf: ShelfState,
-    seriesList: SeriesListState,
-    seriesBooks: SeriesBooksState,
+    groupList: GroupListState,
+    groupBooks: GroupBooksState,
     ledger: LedgerState,
 ) {
     val screen = vm.currentScreen
@@ -175,9 +175,10 @@ private fun Main(
                     )
                 }
 
-                is Screen.Series -> SeriesScreen(
+                is Screen.Group -> GroupScreen(
+                    mode = screen.mode,
                     entry = screen.entry,
-                    state = seriesBooks,
+                    state = groupBooks,
                     images = vm.images,
                     positions = ledger.positions,
                     serverKey = vm.serverKey(),
@@ -190,7 +191,7 @@ private fun Main(
                     Tab.Shelf -> ShelfScreen(
                         state = shelf,
                         mode = vm.shelfMode,
-                        seriesState = seriesList,
+                        groupState = groupList,
                         images = vm.images,
                         libraryName = settings.libraryName,
                         positions = ledger.positions,
@@ -200,14 +201,13 @@ private fun Main(
                         onMode = vm::selectShelfMode,
                         onRefresh = vm::refresh,
                         onLoadMore = vm::loadMore,
-                        onRefreshSeries = vm::refreshSeries,
+                        onRefreshGroups = vm::refreshGroups,
                         onOpenBook = { vm.push(Screen.Detail(it)) },
-                        onOpenSeries = vm::openSeries,
+                        onOpenGroup = vm::openGroup,
                         onSettings = { vm.push(Screen.Settings) },
                         filters = vm.filters,
                         cover = CoverPreference.from(settings),
                         onFilter = vm::applyFilters,
-                        loadCategory = vm::categoryItems,
                     )
 
                     Tab.Reading -> ReadingScreen(
@@ -332,6 +332,7 @@ private fun PreparingReader(vm: StacksViewModel, state: ReaderState.Preparing) {
         }
     }
 }
+
 
 
 

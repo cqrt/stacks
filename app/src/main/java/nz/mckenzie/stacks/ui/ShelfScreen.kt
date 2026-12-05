@@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,17 +51,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
-import androidx.compose.foundation.shape.CircleShape
 import nz.mckenzie.stacks.data.calibre.Book
-import nz.mckenzie.stacks.data.calibre.CategoryItem
-import nz.mckenzie.stacks.data.calibre.CategoryKind
-import nz.mckenzie.stacks.data.calibre.SeriesEntry
+import nz.mckenzie.stacks.data.calibre.GroupEntry
 import nz.mckenzie.stacks.data.positionKey
 import nz.mckenzie.stacks.ui.components.BookCell
 import nz.mckenzie.stacks.ui.components.BookCover
 import nz.mckenzie.stacks.ui.components.ChevronGlyph
-import nz.mckenzie.stacks.ui.components.FunnelGlyph
 import nz.mckenzie.stacks.ui.components.CloseGlyph
+import nz.mckenzie.stacks.ui.components.FunnelGlyph
 import nz.mckenzie.stacks.ui.components.GearGlyph
 import nz.mckenzie.stacks.ui.components.SearchGlyph
 import nz.mckenzie.stacks.ui.components.ShelfGlyph
@@ -71,7 +70,7 @@ import nz.mckenzie.stacks.ui.components.formatCount
 fun ShelfScreen(
     state: ShelfState,
     mode: ShelfMode,
-    seriesState: SeriesListState,
+    groupState: GroupListState,
     images: Images,
     libraryName: String,
     positions: Map<String, StoredPosition>,
@@ -81,14 +80,13 @@ fun ShelfScreen(
     onMode: (ShelfMode) -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
-    onRefreshSeries: () -> Unit,
+    onRefreshGroups: () -> Unit,
     onOpenBook: (Book) -> Unit,
-    onOpenSeries: (SeriesEntry) -> Unit,
+    onOpenGroup: (GroupEntry) -> Unit,
     onSettings: () -> Unit,
     filters: ShelfFilters,
     cover: CoverPreference,
     onFilter: (ShelfFilters) -> Unit,
-    loadCategory: suspend (CategoryKind) -> List<CategoryItem>,
 ) {
     var queryText by remember { mutableStateOf(state.query) }
     var sortOpen by remember { mutableStateOf(false) }
@@ -119,7 +117,7 @@ fun ShelfScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = subtitle(mode, libraryName, state.total, seriesState.total, filters.read),
+                    text = subtitle(mode, libraryName, state.total, groupState.total, filters.read),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -145,32 +143,28 @@ fun ShelfScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FilterChip(
-                selected = mode == ShelfMode.Books,
-                onClick = { onMode(ShelfMode.Books) },
-                label = { Text("Books") },
-                leadingIcon = null,
-                shape = RoundedCornerShape(999.dp),
-                colors = chipColours(mode == ShelfMode.Books),
-                border = null,
-            )
-            Spacer(Modifier.width(8.dp))
-            FilterChip(
-                selected = mode == ShelfMode.Series,
-                onClick = { onMode(ShelfMode.Series) },
-                label = { Text("Series") },
-                leadingIcon = null,
-                shape = RoundedCornerShape(999.dp),
-                colors = chipColours(mode == ShelfMode.Series),
-                border = null,
-            )
-            Spacer(Modifier.weight(1f))
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 0.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(ShelfMode.entries) { option ->
+                    FilterChip(
+                        selected = mode == option,
+                        onClick = { onMode(option) },
+                        label = { Text(option.label) },
+                        leadingIcon = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = chipColours(mode == option),
+                        border = null,
+                    )
+                }
+            }
+            FilterButton(active = filters.activeCount > 0) { filterOpen = true }
             if (mode == ShelfMode.Books) {
-                FilterButton(active = filters.activeCount > 0) { filterOpen = true }
-                Spacer(Modifier.width(8.dp))
                 Box {
                     FilterChip(
                         selected = false,
@@ -196,10 +190,27 @@ fun ShelfScreen(
         }
 
         Box(Modifier.weight(1f)) {
-            if (mode == ShelfMode.Series) {
-                SeriesList(seriesState, state.query, images, onRefreshSeries, onOpenSeries)
+            if (mode.isGroup) {
+                GroupList(
+                    mode = mode,
+                    state = groupState,
+                    query = state.query,
+                    images = images,
+                    onRefresh = onRefreshGroups,
+                    onOpen = onOpenGroup,
+                )
             } else {
-                BooksGrid(state, images, positions, serverKey, gridState, filters.read, cover, onRefresh, onOpenBook)
+                BooksGrid(
+                    state = state,
+                    images = images,
+                    positions = positions,
+                    serverKey = serverKey,
+                    gridState = gridState,
+                    read = filters.read,
+                    cover = cover,
+                    onRefresh = onRefresh,
+                    onOpenBook = onOpenBook,
+                )
             }
         }
     }
@@ -212,10 +223,17 @@ fun ShelfScreen(
                 filterOpen = false
                 onFilter(picked)
             },
-            loadCategory = loadCategory,
         )
     }
 }
+
+@Composable
+private fun chipColours(selected: Boolean) = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primary,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    labelColor = MaterialTheme.colorScheme.onSurface,
+)
 
 @Composable
 private fun SortMenuItem(option: ShelfSort, onSort: (ShelfSort) -> Unit, close: () -> Unit) {
@@ -249,14 +267,6 @@ private fun FilterButton(active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun chipColours(selected: Boolean) = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    labelColor = MaterialTheme.colorScheme.onSurface,
-)
-
-@Composable
 private fun BooksGrid(
     state: ShelfState,
     images: Images,
@@ -279,6 +289,7 @@ private fun BooksGrid(
                 "Finish an issue and it will show up here."
             },
         )
+
         state.books.isEmpty() && state.total == 0 && state.query.isNotBlank() -> EmptyShelf(
             title = "Nothing matched that.",
             body = "Try a title, an author, or part of a name.",
@@ -351,25 +362,30 @@ private fun BooksGrid(
 }
 
 @Composable
-private fun SeriesList(
-    state: SeriesListState,
+private fun GroupList(
+    mode: ShelfMode,
+    state: GroupListState,
     query: String,
     images: Images,
     onRefresh: () -> Unit,
-    onOpen: (SeriesEntry) -> Unit,
+    onOpen: (GroupEntry) -> Unit,
 ) {
-    val shown = state.items.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
+    val fresh = state.mode == mode
+    val items = if (fresh) state.items else emptyList()
+    val shown = items.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
+    val noun = if (mode == ShelfMode.Series) "issue" else "book"
+
     when {
-        state.loading && state.items.isEmpty() -> LoadingShelf()
-        state.error != null && state.items.isEmpty() -> ShelfError(state.error, onRefresh)
+        fresh && state.loading && items.isEmpty() -> LoadingShelf()
+        fresh && state.error != null && items.isEmpty() -> ShelfError(state.error, onRefresh)
         shown.isEmpty() && query.isNotBlank() -> EmptyShelf(
-            title = "No series matched that.",
-            body = "Try the first word of the series.",
+            title = "Nothing matched that.",
+            body = "Try the first word of the name.",
         )
 
         shown.isEmpty() -> EmptyShelf(
-            title = "No series yet.",
-            body = "Books with a series set in Calibre are grouped here.",
+            title = "No ${mode.label.lowercase()} yet.",
+            body = "Books with a ${mode.label.lowercase().dropLast(1)} set in Calibre are grouped here.",
         )
 
         else -> LazyColumn(
@@ -378,14 +394,14 @@ private fun SeriesList(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(shown, key = { it.name }) { entry ->
-                SeriesRow(entry, images) { onOpen(entry) }
+                GroupRow(entry, images, noun) { onOpen(entry) }
             }
         }
     }
 }
 
 @Composable
-private fun SeriesRow(entry: SeriesEntry, images: Images, onClick: () -> Unit) {
+private fun GroupRow(entry: GroupEntry, images: Images, noun: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -415,7 +431,7 @@ private fun SeriesRow(entry: SeriesEntry, images: Images, onClick: () -> Unit) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = if (entry.count == 1) "1 issue" else "${formatCount(entry.count)} issues",
+                text = if (entry.count == 1) "1 $noun" else "${formatCount(entry.count)} ${noun}s",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -428,13 +444,13 @@ private fun subtitle(
     mode: ShelfMode,
     libraryName: String,
     books: Int,
-    series: Int,
+    groups: Int,
     read: ReadFilter,
 ): String {
     val tail = when {
-        mode == ShelfMode.Series -> when {
-            series <= 0 -> null
-            else -> "${formatCount(series)} series"
+        mode.isGroup -> when {
+            groups <= 0 -> null
+            else -> "${formatCount(groups)} ${mode.label.lowercase()}"
         }
 
         read != ReadFilter.All -> read.label.lowercase()
@@ -540,9 +556,4 @@ fun EmptyShelf(title: String, body: String) {
         )
     }
 }
-
-
-
-
-
 
