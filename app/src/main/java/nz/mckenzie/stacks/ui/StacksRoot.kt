@@ -155,6 +155,10 @@ private fun Main(
                     onFontSize = vm::setFontSize,
                     onCoverSize = vm::setCoverSize,
                     onCoverQuality = vm::setCoverQuality,
+                    onShelfLayout = vm::setShelfLayout,
+                    onTapAction = vm::setTapAction,
+                    onLongPressAction = vm::setLongPressAction,
+                    onReadMarks = vm::setReadMarks,
                     onClearCache = vm::clearCache,
                     onDisconnect = vm::disconnect,
                 )
@@ -183,8 +187,13 @@ private fun Main(
                     positions = ledger.positions,
                     serverKey = vm.serverKey(),
                     cover = CoverPreference.from(settings),
+                    layout = if (settings.shelfLayout == "list") ShelfLayout.List else ShelfLayout.Grid,
+                    tapReads = settings.tapAction == "read",
+                    longReads = settings.longPressAction == "read",
+                    readMarks = settings.readMarks,
                     onBack = vm::closeTop,
-                    onOpenBook = { vm.push(Screen.Detail(it)) },
+                    onOpenBook = vm::openBook,
+                    onOpenDetails = { vm.push(Screen.Detail(it)) },
                 )
 
                 null -> when (vm.tab) {
@@ -202,12 +211,18 @@ private fun Main(
                         onRefresh = vm::refresh,
                         onLoadMore = vm::loadMore,
                         onRefreshGroups = vm::refreshGroups,
-                        onOpenBook = { vm.push(Screen.Detail(it)) },
+                        onOpenBook = vm::openBook,
+                        onOpenDetails = { vm.push(Screen.Detail(it)) },
                         onOpenGroup = vm::openGroup,
                         onSettings = { vm.push(Screen.Settings) },
                         filters = vm.filters,
                         cover = CoverPreference.from(settings),
+                        layout = if (settings.shelfLayout == "list") ShelfLayout.List else ShelfLayout.Grid,
+                        tapReads = settings.tapAction == "read",
+                        longReads = settings.longPressAction == "read",
+                        readMarks = settings.readMarks,
                         onFilter = vm::applyFilters,
+                        loadGroupCover = vm::groupCover,
                     )
 
                     Tab.Reading -> ReadingScreen(
@@ -332,6 +347,7 @@ private fun PreparingReader(vm: StacksViewModel, state: ReaderState.Preparing) {
         }
     }
 }
+
 
 
 

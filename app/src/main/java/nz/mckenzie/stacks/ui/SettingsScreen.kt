@@ -54,6 +54,10 @@ fun SettingsScreen(
     onFontSize: (Float) -> Unit,
     onCoverSize: (String) -> Unit,
     onCoverQuality: (String) -> Unit,
+    onShelfLayout: (String) -> Unit,
+    onTapAction: (String) -> Unit,
+    onLongPressAction: (String) -> Unit,
+    onReadMarks: (Boolean) -> Unit,
     onClearCache: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
@@ -161,6 +165,67 @@ fun SettingsScreen(
         }
 
         SettingsCard("Shelf") {
+            Text(
+                text = "Layout",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("grid" to "Grid", "list" to "List").forEachIndexed { index, (key, label) ->
+                    SegmentedButton(
+                        selected = settings.shelfLayout == key,
+                        onClick = { onShelfLayout(key) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    ) { Text(label) }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = "Tap a cover",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("details" to "Details", "read" to "Read").forEachIndexed { index, (key, label) ->
+                    SegmentedButton(
+                        selected = settings.tapAction == key,
+                        onClick = { onTapAction(key) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    ) { Text(label) }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = "Long press a cover",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("details" to "Details", "read" to "Read").forEachIndexed { index, (key, label) ->
+                    SegmentedButton(
+                        selected = settings.longPressAction == key,
+                        onClick = { onLongPressAction(key) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    ) { Text(label) }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Read marks on covers",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.Switch(
+                    checked = settings.readMarks,
+                    onCheckedChange = onReadMarks,
+                )
+            }
+            Spacer(Modifier.height(18.dp))
             Text(
                 text = "Cover size",
                 style = MaterialTheme.typography.labelLarge,
@@ -285,4 +350,5 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
 /** Kept so a position can seed the settings preview in a later version. */
 internal fun StoredPosition.summary(): String =
     if (pages > 0) "Page ${page + 1} of $pages" else "${(percent * 100).toInt()}%"
+
 

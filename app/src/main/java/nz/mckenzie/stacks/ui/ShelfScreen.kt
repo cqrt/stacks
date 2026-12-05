@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -56,6 +57,7 @@ import nz.mckenzie.stacks.data.calibre.GroupEntry
 import nz.mckenzie.stacks.data.positionKey
 import nz.mckenzie.stacks.ui.components.BookCell
 import nz.mckenzie.stacks.ui.components.BookCover
+import nz.mckenzie.stacks.ui.components.BookRow
 import nz.mckenzie.stacks.ui.components.ChevronGlyph
 import nz.mckenzie.stacks.ui.components.CloseGlyph
 import nz.mckenzie.stacks.ui.components.FunnelGlyph
@@ -82,11 +84,17 @@ fun ShelfScreen(
     onLoadMore: () -> Unit,
     onRefreshGroups: () -> Unit,
     onOpenBook: (Book) -> Unit,
+    onOpenDetails: (Book) -> Unit,
     onOpenGroup: (GroupEntry) -> Unit,
     onSettings: () -> Unit,
     filters: ShelfFilters,
     cover: CoverPreference,
+    layout: ShelfLayout,
+    tapReads: Boolean,
+    longReads: Boolean,
+    readMarks: Boolean,
     onFilter: (ShelfFilters) -> Unit,
+    loadGroupCover: suspend (GroupEntry) -> String?,
 ) {
     var queryText by remember { mutableStateOf(state.query) }
     var sortOpen by remember { mutableStateOf(false) }
@@ -198,6 +206,7 @@ fun ShelfScreen(
                     images = images,
                     onRefresh = onRefreshGroups,
                     onOpen = onOpenGroup,
+                    loadCover = loadGroupCover,
                 )
             } else {
                 BooksGrid(
@@ -208,8 +217,13 @@ fun ShelfScreen(
                     gridState = gridState,
                     read = filters.read,
                     cover = cover,
+                    layout = layout,
+                    tapReads = tapReads,
+                    longReads = longReads,
+                    readMarks = readMarks,
                     onRefresh = onRefresh,
                     onOpenBook = onOpenBook,
+                    onOpenDetails = onOpenDetails,
                 )
             }
         }
@@ -275,9 +289,19 @@ private fun BooksGrid(
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     read: ReadFilter,
     cover: CoverPreference,
+    layout: ShelfLayout,
+    tapReads: Boolean,
+    longReads: Boolean,
+    readMarks: Boolean,
     onRefresh: () -> Unit,
     onOpenBook: (Book) -> Unit,
+    onOpenDetails: (Book) -> Unit,
 ) {
+    val longAction: ((Book) -> Unit)? = if (longReads == tapReads) null else {
+        { book -> if (longReads) onOpenBook(book) else onOpenDetails(book) }
+    }
+    val tap: (Book) -> Unit = { book -> if (tapReads) onOpenBook(book) else onOpenDetails(book) }
+
     when {
         state.books.isEmpty() && (state.loading || state.refreshing) -> LoadingShelf()
         state.books.isEmpty() && state.error != null -> ShelfError(state.error, onRefresh)
@@ -305,37 +329,76 @@ private fun BooksGrid(
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
         ) {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = cover.minWidthDp.dp),
-                state = gridState,
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(state.books, key = { it.id }) { book ->
-                    BookCell(
-                        book = book,
-                        images = images,
-                        progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
-                        coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
-                        decodeWidth = cover.decodeWidth,
-                        onClick = { onOpenBook(book) },
-                    )
+            if (layout == ShelfLayout.List) {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(state.books, key = { it.id }) { book ->
+                        BookRow(
+                            book = book,
+                            images = images,
+                            progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
+                            coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
+                            decodeWidth = cover.decodeWidth,
+                            showReadMark = readMarks,
+                            onClick = { tap(book) },
+                            onLongClick = longAction?.let { action -> { action(book) } },
+                        )
+                    }
+                    if (state.loadingMore) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
                 }
-                if (state.loadingMore) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = cover.minWidthDp.dp),
+                    state = gridState,
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(state.books, key = { it.id }) { book ->
+                        BookCell(
+                            book = book,
+                            images = images,
+                            progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
+                            coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
+                            decodeWidth = cover.decodeWidth,
+                            showReadMark = readMarks,
+                            onClick = { tap(book) },
+                            onLongClick = longAction?.let { action -> { action(book) } },
+                        )
+                    }
+                    if (state.loadingMore) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                 }
@@ -360,7 +423,6 @@ private fun BooksGrid(
         }
     }
 }
-
 @Composable
 private fun GroupList(
     mode: ShelfMode,
@@ -369,6 +431,7 @@ private fun GroupList(
     images: Images,
     onRefresh: () -> Unit,
     onOpen: (GroupEntry) -> Unit,
+    loadCover: suspend (GroupEntry) -> String?,
 ) {
     val fresh = state.mode == mode
     val items = if (fresh) state.items else emptyList()
@@ -394,14 +457,24 @@ private fun GroupList(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(shown, key = { it.name }) { entry ->
-                GroupRow(entry, images, noun) { onOpen(entry) }
+                GroupRow(entry, mode, images, noun, loadCover) { onOpen(entry) }
             }
         }
     }
 }
 
 @Composable
-private fun GroupRow(entry: GroupEntry, images: Images, noun: String, onClick: () -> Unit) {
+private fun GroupRow(
+    entry: GroupEntry,
+    mode: ShelfMode,
+    images: Images,
+    noun: String,
+    loadCover: suspend (GroupEntry) -> String?,
+    onClick: () -> Unit,
+) {
+    val coverPath by produceState<String?>(initialValue = null, entry.name, mode) {
+        value = if (mode == ShelfMode.Series) loadCover(entry) else null
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -412,7 +485,7 @@ private fun GroupRow(entry: GroupEntry, images: Images, noun: String, onClick: (
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BookCover(
-            path = null,
+            path = coverPath,
             title = entry.name,
             images = images,
             corner = 8.dp,
@@ -439,7 +512,6 @@ private fun GroupRow(entry: GroupEntry, images: Images, noun: String, onClick: (
         ChevronGlyph(MaterialTheme.colorScheme.onSurfaceVariant, pointsLeft = false, size = 20.dp)
     }
 }
-
 private fun subtitle(
     mode: ShelfMode,
     libraryName: String,
@@ -556,4 +628,7 @@ fun EmptyShelf(title: String, body: String) {
         )
     }
 }
+
+
+
 

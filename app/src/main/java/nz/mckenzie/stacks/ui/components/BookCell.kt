@@ -1,7 +1,8 @@
 package nz.mckenzie.stacks.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +29,7 @@ import nz.mckenzie.stacks.data.calibre.Book
  * One book in a grid: cover, title, and either the author or something more
  * useful where it sits in a series.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BookCell(
     book: Book,
@@ -35,11 +39,14 @@ fun BookCell(
     label: String? = null,
     coverPath: String? = book.coverPath ?: book.thumbnailPath,
     decodeWidth: Int = 420,
+    onLongClick: (() -> Unit)? = null,
+    showReadMark: Boolean = false,
 ) {
+    val finished = (progress?.percent ?: 0f) >= 0.995f
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(2.dp),
     ) {
         Box {
@@ -52,6 +59,19 @@ fun BookCell(
                     .fillMaxWidth()
                     .aspectRatio(2f / 3f),
             )
+            if (finished && showReadMark) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TickGlyph(MaterialTheme.colorScheme.onPrimary, size = 13.dp)
+                }
+            }
             val fraction = progress?.percent ?: 0f
             if (fraction > 0.004f) {
                 Box(
@@ -90,4 +110,3 @@ fun BookCell(
         }
     }
 }
-

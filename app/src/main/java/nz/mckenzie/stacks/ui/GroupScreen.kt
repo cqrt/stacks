@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
@@ -32,6 +36,8 @@ import nz.mckenzie.stacks.data.calibre.GroupEntry
 import nz.mckenzie.stacks.data.positionKey
 import nz.mckenzie.stacks.ui.components.BackGlyph
 import nz.mckenzie.stacks.ui.components.BookCell
+import nz.mckenzie.stacks.ui.components.BookRow
+import nz.mckenzie.stacks.ui.components.BookRow
 import nz.mckenzie.stacks.ui.components.formatCount
 
 /** One group — a series, an author, a publisher or a tag — and the books in it. */
@@ -44,8 +50,13 @@ fun GroupScreen(
     positions: Map<String, StoredPosition>,
     serverKey: String,
     cover: CoverPreference,
+    layout: ShelfLayout,
+    tapReads: Boolean,
+    longReads: Boolean,
+    readMarks: Boolean,
     onBack: () -> Unit,
     onOpenBook: (Book) -> Unit,
+    onOpenDetails: (Book) -> Unit,
 ) {
     val books = if (state.name == entry.name && state.mode == mode) state.books else emptyList()
     val noun = if (mode == ShelfMode.Series) "issue" else "book"
@@ -121,32 +132,67 @@ fun GroupScreen(
                     textAlign = TextAlign.Center,
                 )
             }
-
-            else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = cover.minWidthDp.dp),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(books, key = { it.id }) { book ->
-                    BookCell(
-                        book = book,
-                        images = images,
-                        progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
-                        label = when (mode) {
-                            ShelfMode.Series -> book.seriesIndex?.let { index ->
-                                if (index % 1.0 == 0.0) "Book ${index.toInt()}" else "Book $index"
-                            }
-
-                            else -> book.seriesLine
-                        },
-                        coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
-                        decodeWidth = cover.decodeWidth,
-                        onClick = { onOpenBook(book) },
-                    )
+            else -> {
+                val longAction: ((Book) -> Unit)? = if (longReads == tapReads) null else {
+                    { book -> if (longReads) onOpenBook(book) else onOpenDetails(book) }
                 }
-            }
+                val tap: (Book) -> Unit = { book -> if (tapReads) onOpenBook(book) else onOpenDetails(book) }
+                val label: (Book) -> String? = { book ->
+                    when (mode) {
+                        ShelfMode.Series -> book.seriesIndex?.let { index ->
+                            if (index % 1.0 == 0.0) "Book ${index.toInt()}" else "Book $index"
+                        }
+
+                        else -> book.seriesLine
+                    }
+                }
+                if (layout == ShelfLayout.List) {
+                    LazyColumn(
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(books, key = { it.id }) { book ->
+                            BookRow(
+                                book = book,
+                                images = images,
+                                progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
+                                label = label(book),
+                                coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
+                                decodeWidth = cover.decodeWidth,
+                                showReadMark = readMarks,
+                                onClick = { tap(book) },
+                                onLongClick = longAction?.let { action -> { action(book) } },
+                            )
+                        }
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = cover.minWidthDp.dp),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(books, key = { it.id }) { book ->
+                            BookCell(
+                                book = book,
+                                images = images,
+                                progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
+                                label = label(book),
+                                coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
+                                decodeWidth = cover.decodeWidth,
+                                showReadMark = readMarks,
+                                onClick = { tap(book) },
+                                onLongClick = longAction?.let { action -> { action(book) } },
+                            )
+                        }
+                    }
+                }
         }
     }
+}
+
+
+
 }

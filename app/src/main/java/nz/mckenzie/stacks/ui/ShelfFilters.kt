@@ -2,6 +2,8 @@ package nz.mckenzie.stacks.ui
 
 import nz.mckenzie.stacks.data.Settings
 
+enum class ShelfLayout { Grid, List }
+
 enum class ReadFilter(val label: String) {
     All("All"),
     Unread("Unread"),
@@ -32,3 +34,4 @@ data class CoverPreference(
         }
     }
 }
+

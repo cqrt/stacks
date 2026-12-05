@@ -126,8 +126,8 @@ class CalibreClient(
         )
     }
 
-    suspend fun booksInGroup(path: String, sort: String): List<Int> = withContext(Dispatchers.IO) {
-        val url = url(path, mapOf("num" to "500", "offset" to "0", "sort" to sort, "sort_order" to "asc"))
+    suspend fun booksInGroup(path: String, sort: String, limit: Int = 500): List<Int> = withContext(Dispatchers.IO) {
+        val url = url(path, mapOf("num" to limit.toString(), "offset" to "0", "sort" to sort, "sort_order" to "asc"))
         val obj = callJson(url).jsonObject
         obj["book_ids"]?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.content.toIntOrNull() }
     }
@@ -288,6 +288,7 @@ class CalibreClient(
 }
 
 data class ServerPosition(val device: String?, val cfi: String?, val fraction: Float)
+
 
 
 

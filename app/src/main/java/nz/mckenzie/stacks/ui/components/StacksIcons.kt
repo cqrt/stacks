@@ -164,3 +164,16 @@ fun FunnelGlyph(tint: Color, size: Dp = 20.dp, modifier: Modifier = Modifier) {
         drawPath(path, tint)
     }
 }
+
+@Composable
+fun TickGlyph(tint: Color, size: Dp = 14.dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val u = this.size.minDimension / 24f
+        val path = Path().apply {
+            moveTo(4f * u, 12.5f * u)
+            lineTo(9.5f * u, 18f * u)
+            lineTo(20f * u, 6.5f * u)
+        }
+        drawPath(path, tint, style = Stroke(width = 3f * u, cap = StrokeCap.Round))
+    }
+}

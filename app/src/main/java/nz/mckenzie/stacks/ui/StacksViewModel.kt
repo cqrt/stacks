@@ -753,6 +753,40 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsStore.updateCoverQuality(quality) }
     }
 
+    fun setShelfLayout(layout: String) {
+        viewModelScope.launch { settingsStore.updateShelfLayout(layout) }
+    }
+
+    fun setTapAction(action: String) {
+        viewModelScope.launch { settingsStore.updateTapAction(action) }
+    }
+
+    fun setLongPressAction(action: String) {
+        viewModelScope.launch { settingsStore.updateLongPressAction(action) }
+    }
+
+    fun setReadMarks(show: Boolean) {
+        viewModelScope.launch { settingsStore.updateReadMarks(show) }
+    }
+
+    private val groupCoverCache = mutableMapOf<String, String?>()
+
+    /** The first issue of a series stands in for the series in the list. */
+    suspend fun groupCover(entry: GroupEntry): String? {
+        if (groupCoverCache.containsKey(entry.name)) return groupCoverCache[entry.name]
+        val caller = client ?: return null
+        val library = settings.value.libraryId
+        if (library.isBlank()) return null
+        val path = withContext(Dispatchers.IO) {
+            runCatching {
+                val ids = caller.booksInGroup(entry.booksPath, "series_index", limit = 1)
+                if (ids.isEmpty()) null else caller.books(library, ids).firstOrNull()?.thumbnailPath
+            }.getOrNull()
+        }
+        groupCoverCache[entry.name] = path
+        return path
+    }
+
     fun serverKey(): String = serverKey
 
     fun currentClient(): CalibreClient? = client
@@ -762,6 +796,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         const val SERVER_PAGE = 96
     }
 }
+
 
 
 

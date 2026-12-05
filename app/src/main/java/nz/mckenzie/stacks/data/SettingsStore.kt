@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -34,6 +35,10 @@ data class Settings(
     val deviceId: String = "",
     val coverSize: String = "medium",
     val coverQuality: String = "full",
+    val shelfLayout: String = "grid",
+    val tapAction: String = "details",
+    val longPressAction: String = "read",
+    val readMarks: Boolean = true,
 ) {
     val hasServer: Boolean get() = serverUrl.isNotBlank()
 }
@@ -56,6 +61,10 @@ class SettingsStore(private val context: Context) {
         val deviceId = stringPreferencesKey("device_id")
         val coverSize = stringPreferencesKey("cover_size")
         val coverQuality = stringPreferencesKey("cover_quality")
+        val shelfLayout = stringPreferencesKey("shelf_layout")
+        val tapAction = stringPreferencesKey("tap_action")
+        val longPressAction = stringPreferencesKey("long_press_action")
+        val readMarks = booleanPreferencesKey("read_marks")
     }
 
     val settings: Flow<Settings> = context.settingsData.data.map { prefs ->
@@ -74,6 +83,10 @@ class SettingsStore(private val context: Context) {
             deviceId = prefs[Keys.deviceId].orEmpty(),
             coverSize = prefs[Keys.coverSize] ?: "medium",
             coverQuality = prefs[Keys.coverQuality] ?: "full",
+            shelfLayout = prefs[Keys.shelfLayout] ?: "grid",
+            tapAction = prefs[Keys.tapAction] ?: "details",
+            longPressAction = prefs[Keys.longPressAction] ?: "read",
+            readMarks = prefs[Keys.readMarks] ?: true,
         )
     }
 
@@ -125,6 +138,22 @@ class SettingsStore(private val context: Context) {
 
     suspend fun updateCoverQuality(quality: String) {
         context.settingsData.edit { it[Keys.coverQuality] = quality }
+    }
+
+    suspend fun updateShelfLayout(layout: String) {
+        context.settingsData.edit { it[Keys.shelfLayout] = layout }
+    }
+
+    suspend fun updateTapAction(action: String) {
+        context.settingsData.edit { it[Keys.tapAction] = action }
+    }
+
+    suspend fun updateLongPressAction(action: String) {
+        context.settingsData.edit { it[Keys.longPressAction] = action }
+    }
+
+    suspend fun updateReadMarks(show: Boolean) {
+        context.settingsData.edit { it[Keys.readMarks] = show }
     }
 
     suspend fun disconnect() {
@@ -183,4 +212,5 @@ internal object SecretBox {
         return generator.generateKey()
     }
 }
+
 
