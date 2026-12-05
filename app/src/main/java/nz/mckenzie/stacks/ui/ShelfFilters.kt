@@ -17,6 +17,17 @@ data class ShelfFilters(val read: ReadFilter = ReadFilter.All) {
     val isEmpty: Boolean get() = activeCount == 0
 }
 
+/** The thumbnail beside each row in the list layout. */
+data class ListThumb(val widthDp: Int, val decodeWidth: Int) {
+    companion object {
+        fun from(settings: Settings): ListThumb = when (settings.listCoverSize) {
+            "small" -> ListThumb(46, 160)
+            "large" -> ListThumb(88, 300)
+            else -> ListThumb(64, 220)
+        }
+    }
+}
+
 /** How big the covers are drawn, and whether the sharp version is fetched. */
 data class CoverPreference(
     val columns: Int,
@@ -34,5 +45,6 @@ data class CoverPreference(
         }
     }
 }
+
 
 

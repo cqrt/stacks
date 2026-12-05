@@ -36,6 +36,7 @@ data class Settings(
     val coverSize: String = "medium",
     val coverQuality: String = "full",
     val shelfLayout: String = "grid",
+    val listCoverSize: String = "medium",
     val tapAction: String = "details",
     val longPressAction: String = "read",
     val readMarks: Boolean = true,
@@ -62,6 +63,7 @@ class SettingsStore(private val context: Context) {
         val coverSize = stringPreferencesKey("cover_size")
         val coverQuality = stringPreferencesKey("cover_quality")
         val shelfLayout = stringPreferencesKey("shelf_layout")
+        val listCoverSize = stringPreferencesKey("list_cover_size")
         val tapAction = stringPreferencesKey("tap_action")
         val longPressAction = stringPreferencesKey("long_press_action")
         val readMarks = booleanPreferencesKey("read_marks")
@@ -84,6 +86,7 @@ class SettingsStore(private val context: Context) {
             coverSize = prefs[Keys.coverSize] ?: "medium",
             coverQuality = prefs[Keys.coverQuality] ?: "full",
             shelfLayout = prefs[Keys.shelfLayout] ?: "grid",
+            listCoverSize = prefs[Keys.listCoverSize] ?: "medium",
             tapAction = prefs[Keys.tapAction] ?: "details",
             longPressAction = prefs[Keys.longPressAction] ?: "read",
             readMarks = prefs[Keys.readMarks] ?: true,
@@ -142,6 +145,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun updateShelfLayout(layout: String) {
         context.settingsData.edit { it[Keys.shelfLayout] = layout }
+    }
+
+    suspend fun updateListCoverSize(size: String) {
+        context.settingsData.edit { it[Keys.listCoverSize] = size }
     }
 
     suspend fun updateTapAction(action: String) {
@@ -212,5 +219,6 @@ internal object SecretBox {
         return generator.generateKey()
     }
 }
+
 
 

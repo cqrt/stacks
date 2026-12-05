@@ -757,6 +757,10 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsStore.updateShelfLayout(layout) }
     }
 
+    fun setListCoverSize(size: String) {
+        viewModelScope.launch { settingsStore.updateListCoverSize(size) }
+    }
+
     fun setTapAction(action: String) {
         viewModelScope.launch { settingsStore.updateTapAction(action) }
     }
@@ -796,6 +800,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         const val SERVER_PAGE = 96
     }
 }
+
 
 
 

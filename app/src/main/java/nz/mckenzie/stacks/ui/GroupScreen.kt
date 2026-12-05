@@ -54,6 +54,7 @@ fun GroupScreen(
     positions: Map<String, StoredPosition>,
     serverKey: String,
     cover: CoverPreference,
+    listThumb: ListThumb,
     layout: ShelfLayout,
     tapReads: Boolean,
     longReads: Boolean,
@@ -183,7 +184,8 @@ fun GroupScreen(
                                 progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
                                 label = label(book),
                                 coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
-                                decodeWidth = cover.decodeWidth,
+                                decodeWidth = listThumb.decodeWidth,
+                                coverWidth = listThumb.widthDp,
                                 showReadMark = readMarks,
                                 onClick = { tap(book) },
                                 onLongClick = longAction?.let { action -> { action(book) } },
@@ -230,3 +232,4 @@ fun GroupScreen(
         )
     }
 }
+

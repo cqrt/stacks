@@ -156,6 +156,7 @@ private fun Main(
                     onCoverSize = vm::setCoverSize,
                     onCoverQuality = vm::setCoverQuality,
                     onShelfLayout = vm::setShelfLayout,
+                    onListCoverSize = vm::setListCoverSize,
                     onTapAction = vm::setTapAction,
                     onLongPressAction = vm::setLongPressAction,
                     onReadMarks = vm::setReadMarks,
@@ -188,6 +189,7 @@ private fun Main(
                     positions = ledger.positions,
                     serverKey = vm.serverKey(),
                     cover = CoverPreference.from(settings),
+                    listThumb = ListThumb.from(settings),
                     layout = if (settings.shelfLayout == "list") ShelfLayout.List else ShelfLayout.Grid,
                     tapReads = settings.tapAction == "read",
                     longReads = settings.longPressAction == "read",
@@ -221,6 +223,7 @@ private fun Main(
                         onSettings = { vm.push(Screen.Settings) },
                         filters = vm.filters,
                         cover = CoverPreference.from(settings),
+                        listThumb = ListThumb.from(settings),
                         layout = if (settings.shelfLayout == "list") ShelfLayout.List else ShelfLayout.Grid,
                         tapReads = settings.tapAction == "read",
                         longReads = settings.longPressAction == "read",
@@ -353,6 +356,8 @@ private fun PreparingReader(vm: StacksViewModel, state: ReaderState.Preparing) {
         }
     }
 }
+
+
 
 
 

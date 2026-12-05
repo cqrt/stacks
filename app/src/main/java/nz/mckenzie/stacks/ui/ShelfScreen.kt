@@ -94,6 +94,7 @@ fun ShelfScreen(
     tapReads: Boolean,
     longReads: Boolean,
     readMarks: Boolean,
+    listThumb: ListThumb,
     onFilter: (ShelfFilters) -> Unit,
     loadGroupCover: suspend (GroupEntry) -> String?,
 ) {
@@ -216,6 +217,7 @@ fun ShelfScreen(
                     gridState = gridState,
                     read = filters.read,
                     cover = cover,
+                    listThumb = listThumb,
                     layout = layout,
                     tapReads = tapReads,
                     longReads = longReads,
@@ -268,6 +270,7 @@ private fun BooksGrid(
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     read: ReadFilter,
     cover: CoverPreference,
+    listThumb: ListThumb,
     layout: ShelfLayout,
     tapReads: Boolean,
     longReads: Boolean,
@@ -320,7 +323,8 @@ private fun BooksGrid(
                             images = images,
                             progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
                             coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
-                            decodeWidth = cover.decodeWidth,
+                            decodeWidth = listThumb.decodeWidth,
+                            coverWidth = listThumb.widthDp,
                             showReadMark = readMarks,
                             onClick = { tap(book) },
                             onLongClick = longAction?.let { action -> { action(book) } },
@@ -607,6 +611,7 @@ fun EmptyShelf(title: String, body: String) {
         )
     }
 }
+
 
 
 

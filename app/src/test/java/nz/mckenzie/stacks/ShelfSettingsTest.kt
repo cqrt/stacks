@@ -39,6 +39,14 @@ class ShelfSettingsTest {
     }
 
     @Test
+    fun `list thumbnails come in three sizes`() {
+        assertEquals(46, nz.mckenzie.stacks.ui.ListThumb.from(Settings(listCoverSize = "small")).widthDp)
+        assertEquals(64, nz.mckenzie.stacks.ui.ListThumb.from(Settings()).widthDp)
+        assertEquals(88, nz.mckenzie.stacks.ui.ListThumb.from(Settings(listCoverSize = "large")).widthDp)
+        assertEquals(300, nz.mckenzie.stacks.ui.ListThumb.from(Settings(listCoverSize = "large")).decodeWidth)
+    }
+
+    @Test
     fun `the sort menu lists every option once`() {
         assertEquals(5, ShelfSort.all.size)
         assertEquals("Published", ShelfSort.DatePublished.label)
@@ -55,4 +63,5 @@ class ShelfSettingsTest {
         assertFalse(ShelfMode.Books.isGroup)
     }
 }
+
 

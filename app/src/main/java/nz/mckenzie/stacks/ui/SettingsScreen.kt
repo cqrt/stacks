@@ -55,6 +55,7 @@ fun SettingsScreen(
     onCoverSize: (String) -> Unit,
     onCoverQuality: (String) -> Unit,
     onShelfLayout: (String) -> Unit,
+    onListCoverSize: (String) -> Unit,
     onTapAction: (String) -> Unit,
     onLongPressAction: (String) -> Unit,
     onReadMarks: (Boolean) -> Unit,
@@ -177,6 +178,22 @@ fun SettingsScreen(
                         selected = settings.shelfLayout == key,
                         onClick = { onShelfLayout(key) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    ) { Text(label) }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = "List thumbnails",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("small" to "Small", "medium" to "Medium", "large" to "Large").forEachIndexed { index, (key, label) ->
+                    SegmentedButton(
+                        selected = settings.listCoverSize == key,
+                        onClick = { onListCoverSize(key) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
                     ) { Text(label) }
                 }
             }

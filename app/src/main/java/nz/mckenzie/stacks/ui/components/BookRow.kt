@@ -37,6 +37,7 @@ fun BookRow(
     label: String? = null,
     coverPath: String? = book.coverPath ?: book.thumbnailPath,
     decodeWidth: Int = 300,
+    coverWidth: Int = 46,
     onLongClick: (() -> Unit)? = null,
     showReadMark: Boolean = false,
 ) {
@@ -58,7 +59,7 @@ fun BookRow(
             targetWidth = decodeWidth,
             corner = 8.dp,
             modifier = Modifier
-                .width(46.dp)
+                .width(coverWidth.dp)
                 .aspectRatio(2f / 3f),
         )
         Spacer(Modifier.width(14.dp))
@@ -80,7 +81,7 @@ fun BookRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (fraction > 0.004f) {
+            if (fraction > 0.004f && !finished) {
                 Spacer(Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
@@ -117,4 +118,6 @@ fun BookRow(
         }
     }
 }
+
+
 
