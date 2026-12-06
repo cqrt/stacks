@@ -205,6 +205,7 @@ fun ShelfScreen(
                     query = state.query,
                     images = images,
                     listThumb = listThumb,
+                    fullCovers = !cover.thumbnail,
                     onRefresh = onRefreshGroups,
                     onOpen = onOpenGroup,
                     loadSummary = loadSummary,
@@ -414,6 +415,7 @@ private fun GroupList(
     query: String,
     images: Images,
     listThumb: ListThumb,
+    fullCovers: Boolean,
     onRefresh: () -> Unit,
     onOpen: (GroupEntry) -> Unit,
     loadSummary: suspend (GroupEntry, ShelfMode) -> GroupSummary,
@@ -442,7 +444,7 @@ private fun GroupList(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(shown, key = { it.name }) { entry ->
-                GroupRow(entry, mode, images, noun, listThumb, loadSummary) { onOpen(entry) }
+                GroupRow(entry, mode, images, noun, listThumb, fullCovers, loadSummary) { onOpen(entry) }
             }
         }
     }
@@ -455,6 +457,7 @@ private fun GroupRow(
     images: Images,
     noun: String,
     listThumb: ListThumb,
+    fullCovers: Boolean,
     loadSummary: suspend (GroupEntry, ShelfMode) -> GroupSummary,
     onClick: () -> Unit,
 ) {
@@ -488,7 +491,7 @@ private fun GroupRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BookCover(
-            path = summary.coverPath,
+            path = if (fullCovers) summary.coverPath ?: summary.thumbPath else summary.thumbPath,
             title = entry.name,
             images = images,
             corner = 8.dp,

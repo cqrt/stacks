@@ -9,7 +9,7 @@ You point it at the Content server on your computer, and your shelf appears as a
 - **Browse and search the library.** Covers, titles, authors, series. Search runs on the server, so it works the same as Calibre's own search box.
 - **Groups.** Switch the shelf to Series, Authors, Publishers or Tags to browse by those instead of one long list. Open a group to get its books, with a series in reading order and its first cover on the row.
 - **Grid or list.** Keep the covers, or switch the shelf to rows that lead with the title.
-- **Your taps.** A tap can open the details or go straight into the book, and a long press can do the other. Finished covers can carry a green tick, or leave it off. The filter and the settings cog are on every shelf and group page.
+- **Your taps.** A tap can open the details or go straight into the book, and a long press can do the other. Finished covers can carry a green tick on their top corner, or leave it off. The filter and the settings cog are on every shelf and group page.
 - **Filter and sort.** Narrow the whole shelf to what you haven't read, and sort by title, series, date added or date published.
 - **The next issue.** Finish an issue and the next one in the series is a tap away.
 - **Read comics.** Page by page, pinch to zoom, a slider when you want to jump. Tap the right side to go on, the left to go back, the middle for the controls.
@@ -48,7 +48,7 @@ Books you read without keeping them are cached on the phone for a while. Setting
 
 Covers are kept on the phone too, so the shelf opens without fetching them again every time.
 
-Covers can be four, five or six across, and can load the small thumbnail or the full cover. In the list layout, the thumbnail beside each row has its own size, so the title keeps its room. The covers on the series, author, publisher and tag rows follow the same size.
+Covers can be four, five or six across, and can load the small thumbnail or the full cover. In the list layout, the thumbnail beside each row has its own size, so the title keeps its room. The covers on the series, author, publisher and tag rows follow the same size and the same Cover quality choice, so a bigger row doesn't turn soft.
 
 In the list layout, each series row says how many of its issues you've read, with a thin bar under the name. Each issue row says where it sits in the series, its format, size and page count, then when it was added and its tags.
 

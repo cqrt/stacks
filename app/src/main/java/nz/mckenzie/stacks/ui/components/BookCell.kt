@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,70 +47,77 @@ fun BookCell(
     showReadMark: Boolean = false,
 ) {
     val finished = (progress?.percent ?: 0f) >= 0.995f
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(2.dp),
-    ) {
-        Box {
-            BookCover(
-                path = coverPath,
-                title = book.title,
-                images = images,
-                targetWidth = decodeWidth,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(2f / 3f),
-            )
-            if (finished && showReadMark) {
-                Box(
+    Box {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(2.dp),
+        ) {
+            Box {
+                BookCover(
+                    path = coverPath,
+                    title = book.title,
+                    images = images,
+                    targetWidth = decodeWidth,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(ReadGreen),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    TickGlyph(Color.White, size = 13.dp)
-                }
-            }
-            val fraction = progress?.percent ?: 0f
-            if (fraction > 0.004f) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(3.dp)
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f)),
-                ) {
+                        .aspectRatio(2f / 3f),
+                )
+                val fraction = progress?.percent ?: 0f
+                if (fraction > 0.004f) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
                             .height(3.dp)
-                            .background(MaterialTheme.colorScheme.primary),
-                    )
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                                .height(3.dp)
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                    }
                 }
             }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = book.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val line = label ?: book.authorLine.takeIf { book.authors.isNotEmpty() }
-        if (!line.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
             Text(
-                text = line,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                text = book.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            val line = label ?: book.authorLine.takeIf { book.authors.isNotEmpty() }
+            if (!line.isNullOrBlank()) {
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        // Hangs over the cover's top right corner, so a finished book stands
+        // out while the shelf is being scanned.
+        if (finished && showReadMark) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 9.dp, y = (-9).dp)
+                    .size(26.dp)
+                    .shadow(2.dp, CircleShape)
+                    .background(MaterialTheme.colorScheme.background, CircleShape)
+                    .padding(2.dp)
+                    .clip(CircleShape)
+                    .background(ReadGreen),
+                contentAlignment = Alignment.Center,
+            ) {
+                TickGlyph(Color.White, size = 15.dp)
+            }
         }
     }
 }

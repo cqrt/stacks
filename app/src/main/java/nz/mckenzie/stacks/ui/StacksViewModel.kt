@@ -56,6 +56,7 @@ data class GroupListState(
 )
 
 data class GroupSummary(
+    val thumbPath: String? = null,
     val coverPath: String? = null,
     val total: Int = 0,
     val read: Int = 0,
@@ -781,7 +782,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsStore.updateReadMarks(show) }
     }
 
-    private val groupCoverCache = mutableMapOf<String, String?>()
+    private val groupCoverCache = mutableMapOf<String, Pair<String?, String?>?>()
     private val groupSummaryCache = mutableMapOf<String, Pair<Int, GroupSummary>>()
 
     /** Bumped whenever a reading position lands, so a row can count it again. */
@@ -803,16 +804,17 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         val result = withContext(Dispatchers.IO) {
             runCatching {
                 val ids = caller.booksInGroup(entry.booksPath, mode.bookSort, limit = 500)
-                val cover = if (knownCover) {
+                val paths = if (knownCover) {
                     cachedCover
                 } else {
                     ids.firstOrNull()?.let { first ->
-                        caller.books(library, listOf(first)).firstOrNull()?.thumbnailPath
-                    }
+                        caller.books(library, listOf(first)).firstOrNull()
+                    }?.let { it.thumbnailPath to it.coverPath }
                 }
                 val known = ids.mapNotNull { percents[it] }
-                cover to GroupSummary(
-                    coverPath = cover,
+                paths to GroupSummary(
+                    thumbPath = paths?.first,
+                    coverPath = paths?.second,
                     total = entry.count,
                     read = known.count { it >= 0.995f },
                     progress = if (ids.isEmpty()) 0f else known.sum() / ids.size,
