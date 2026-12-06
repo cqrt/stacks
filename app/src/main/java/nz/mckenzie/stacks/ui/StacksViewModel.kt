@@ -55,6 +55,13 @@ data class GroupListState(
     val error: String? = null,
 )
 
+data class GroupSummary(
+    val coverPath: String? = null,
+    val total: Int = 0,
+    val read: Int = 0,
+    val progress: Float = 0f,
+)
+
 data class GroupBooksState(
     val mode: ShelfMode = ShelfMode.Series,
     val name: String = "",
@@ -700,6 +707,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
             format = format,
         )
         viewModelScope.launch { ledger.setPosition(key, stamped) }
+        ledgerStamp++
         lastPushed[key] = stamped
         pendingPushes[key]?.cancel()
         pendingPushes[key] = viewModelScope.launch {
@@ -774,21 +782,62 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val groupCoverCache = mutableMapOf<String, String?>()
+    private val groupSummaryCache = mutableMapOf<String, Pair<Int, GroupSummary>>()
 
-    /** The first issue of a series stands in for the series in the list. */
-    suspend fun groupCover(entry: GroupEntry): String? {
-        if (groupCoverCache.containsKey(entry.name)) return groupCoverCache[entry.name]
-        val caller = client ?: return null
-        val library = settings.value.libraryId
-        if (library.isBlank()) return null
-        val path = withContext(Dispatchers.IO) {
-            runCatching {
-                val ids = caller.booksInGroup(entry.booksPath, "series_index", limit = 1)
-                if (ids.isEmpty()) null else caller.books(library, ids).firstOrNull()?.thumbnailPath
-            }.getOrNull()
+    /** Bumped whenever a reading position lands, so a row can count it again. */
+    private var ledgerStamp = 0
+
+    /** The first issue's cover, and how much of the group has been read. */
+    suspend fun groupSummary(entry: GroupEntry, mode: ShelfMode): GroupSummary {
+        val key = "${mode.name}/${entry.name}"
+        groupSummaryCache[key]?.let { (stamp, cached) ->
+            if (stamp == ledgerStamp) return cached
         }
-        groupCoverCache[entry.name] = path
-        return path
+        val caller = client ?: return GroupSummary(total = entry.count)
+        val library = settings.value.libraryId
+        if (library.isBlank()) return GroupSummary(total = entry.count)
+        val stamp = ledgerStamp
+        val percents = percentsByBook()
+        val knownCover = groupCoverCache.containsKey(entry.name)
+        val cachedCover = groupCoverCache[entry.name]
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val ids = caller.booksInGroup(entry.booksPath, mode.bookSort, limit = 500)
+                val cover = if (knownCover) {
+                    cachedCover
+                } else {
+                    ids.firstOrNull()?.let { first ->
+                        caller.books(library, listOf(first)).firstOrNull()?.thumbnailPath
+                    }
+                }
+                val known = ids.mapNotNull { percents[it] }
+                cover to GroupSummary(
+                    coverPath = cover,
+                    total = entry.count,
+                    read = known.count { it >= 0.995f },
+                    progress = if (ids.isEmpty()) 0f else known.sum() / ids.size,
+                )
+            }.getOrNull()
+        } ?: return GroupSummary(total = entry.count)
+
+        // The caches are touched on the caller's thread only; Compose runs
+        // these loads in parallel and a plain map under that is not safe.
+        if (!knownCover) groupCoverCache[entry.name] = result.first
+        groupSummaryCache[key] = stamp to result.second
+        return result.second
+    }
+
+    /** The furthest Stacks has been in each book, whatever its format. */
+    private fun percentsByBook(): Map<Int, Float> {
+        val prefix = "$serverKey/"
+        return ledgerState.value.positions.entries.asSequence()
+            .filter { it.key.startsWith(prefix) }
+            .mapNotNull { (key, position) ->
+                key.removePrefix(prefix).substringBefore('/').toIntOrNull()
+                    ?.let { it to position.percent }
+            }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { it.value.max() }
     }
 
     fun serverKey(): String = serverKey
@@ -800,6 +849,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         const val SERVER_PAGE = 96
     }
 }
+
 
 
 

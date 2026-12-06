@@ -42,6 +42,8 @@ import nz.mckenzie.stacks.ui.components.BookCell
 import nz.mckenzie.stacks.ui.components.BookRow
 import nz.mckenzie.stacks.ui.components.FilterButton
 import nz.mckenzie.stacks.ui.components.SettingsButton
+import nz.mckenzie.stacks.ui.components.bookFacts
+import nz.mckenzie.stacks.ui.components.bookFooter
 import nz.mckenzie.stacks.ui.components.formatCount
 
 /** One group — a series, an author, a publisher or a tag — and the books in it. */
@@ -163,13 +165,16 @@ fun GroupScreen(
                 }
                 val tap: (Book) -> Unit = { book -> if (tapReads) onOpenBook(book) else onOpenDetails(book) }
                 val label: (Book) -> String? = { book ->
-                    when (mode) {
+                    val position = when (mode) {
                         ShelfMode.Series -> book.seriesIndex?.let { index ->
                             if (index % 1.0 == 0.0) "Book ${index.toInt()}" else "Book $index"
                         }
 
                         else -> book.seriesLine
                     }
+                    listOfNotNull(position, bookFacts(book))
+                        .joinToString(" · ")
+                        .takeIf { it.isNotBlank() }
                 }
                 if (layout == ShelfLayout.List) {
                     LazyColumn(
@@ -183,6 +188,7 @@ fun GroupScreen(
                                 images = images,
                                 progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
                                 label = label(book),
+                                footer = bookFooter(book),
                                 coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
                                 decodeWidth = listThumb.decodeWidth,
                                 coverWidth = listThumb.widthDp,

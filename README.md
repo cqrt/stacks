@@ -50,6 +50,8 @@ Covers are kept on the phone too, so the shelf opens without fetching them again
 
 Covers can be four, five or six across, and can load the small thumbnail or the full cover. In the list layout, the thumbnail beside each row has its own size, so the title keeps its room. The covers on the series, author, publisher and tag rows follow the same size.
 
+In the list layout, each series row says how many of its issues you've read, with a thin bar under the name. Each issue row says where it sits in the series, its format, size and page count, then when it was added and its tags.
+
 ## What it doesn't do yet
 
 - PDFs and audiobooks.

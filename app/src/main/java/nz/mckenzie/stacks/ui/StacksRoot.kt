@@ -229,7 +229,7 @@ private fun Main(
                         longReads = settings.longPressAction == "read",
                         readMarks = settings.readMarks,
                         onFilter = vm::applyFilters,
-                        loadGroupCover = vm::groupCover,
+                        loadSummary = vm::groupSummary,
                     )
 
                     Tab.Reading -> ReadingScreen(

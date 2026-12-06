@@ -40,6 +40,7 @@ fun BookRow(
     coverWidth: Int = 46,
     onLongClick: (() -> Unit)? = null,
     showReadMark: Boolean = false,
+    footer: String? = null,
 ) {
     val fraction = progress?.percent ?: 0f
     val finished = fraction >= 0.995f
@@ -81,6 +82,15 @@ fun BookRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (!footer.isNullOrBlank()) {
+                Text(
+                    text = footer,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (fraction > 0.004f && !finished) {
                 Spacer(Modifier.height(8.dp))
                 Box(
@@ -118,6 +128,7 @@ fun BookRow(
         }
     }
 }
+
 
 
 

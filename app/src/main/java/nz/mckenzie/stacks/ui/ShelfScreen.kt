@@ -96,7 +96,7 @@ fun ShelfScreen(
     readMarks: Boolean,
     listThumb: ListThumb,
     onFilter: (ShelfFilters) -> Unit,
-    loadGroupCover: suspend (GroupEntry) -> String?,
+    loadSummary: suspend (GroupEntry, ShelfMode) -> GroupSummary,
 ) {
     var queryText by remember { mutableStateOf(state.query) }
     var sortOpen by remember { mutableStateOf(false) }
@@ -207,7 +207,7 @@ fun ShelfScreen(
                     listThumb = listThumb,
                     onRefresh = onRefreshGroups,
                     onOpen = onOpenGroup,
-                    loadCover = loadGroupCover,
+                    loadSummary = loadSummary,
                 )
             } else {
                 BooksGrid(
@@ -416,7 +416,7 @@ private fun GroupList(
     listThumb: ListThumb,
     onRefresh: () -> Unit,
     onOpen: (GroupEntry) -> Unit,
-    loadCover: suspend (GroupEntry) -> String?,
+    loadSummary: suspend (GroupEntry, ShelfMode) -> GroupSummary,
 ) {
     val fresh = state.mode == mode
     val items = if (fresh) state.items else emptyList()
@@ -442,7 +442,7 @@ private fun GroupList(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(shown, key = { it.name }) { entry ->
-                GroupRow(entry, mode, images, noun, listThumb, loadCover) { onOpen(entry) }
+                GroupRow(entry, mode, images, noun, listThumb, loadSummary) { onOpen(entry) }
             }
         }
     }
@@ -455,11 +455,28 @@ private fun GroupRow(
     images: Images,
     noun: String,
     listThumb: ListThumb,
-    loadCover: suspend (GroupEntry) -> String?,
+    loadSummary: suspend (GroupEntry, ShelfMode) -> GroupSummary,
     onClick: () -> Unit,
 ) {
-    val coverPath by produceState<String?>(initialValue = null, entry.name, mode) {
-        value = if (mode == ShelfMode.Series) loadCover(entry) else null
+    val summary by produceState(
+        initialValue = GroupSummary(total = entry.count),
+        entry.name,
+        mode,
+    ) {
+        value = if (mode == ShelfMode.Series) {
+            loadSummary(entry, mode)
+        } else {
+            GroupSummary(total = entry.count)
+        }
+    }
+    val total = if (entry.count > 0) entry.count else summary.total
+    val fraction = summary.progress.coerceIn(0f, 1f)
+    val line = buildString {
+        append(if (total == 1) "1 $noun" else "${formatCount(total)} ${noun}s")
+        if (mode == ShelfMode.Series && summary.read > 0) {
+            append(" · ")
+            append(if (summary.read >= total) "all read" else "${formatCount(summary.read)} read")
+        }
     }
     Row(
         modifier = Modifier
@@ -471,7 +488,7 @@ private fun GroupRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BookCover(
-            path = coverPath,
+            path = summary.coverPath,
             title = entry.name,
             images = images,
             corner = 8.dp,
@@ -491,10 +508,27 @@ private fun GroupRow(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = if (entry.count == 1) "1 $noun" else "${formatCount(entry.count)} ${noun}s",
+                text = line,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (fraction > 0.004f) {
+                Spacer(Modifier.height(7.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .height(3.dp)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
+            }
         }
         ChevronGlyph(MaterialTheme.colorScheme.onSurfaceVariant, pointsLeft = false, size = 20.dp)
     }
