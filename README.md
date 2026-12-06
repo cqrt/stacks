@@ -48,7 +48,7 @@ Books you read without keeping them are cached on the phone for a while. Setting
 
 Covers are kept on the phone too, so the shelf opens without fetching them again every time.
 
-Covers can be four, five or six across, and can load the small thumbnail or the full cover. In the list layout, the thumbnail beside each row has its own size, so the title keeps its room.
+Covers can be four, five or six across, and can load the small thumbnail or the full cover. In the list layout, the thumbnail beside each row has its own size, so the title keeps its room. The covers on the series, author, publisher and tag rows follow the same size.
 
 ## What it doesn't do yet
 
@@ -62,6 +62,7 @@ Covers can be four, five or six across, and can load the small thumbnail or the 
 Kotlin and Jetpack Compose, with Material 3. It uses the Content server's own JSON API, with digest authentication, because that is what the server speaks over plain HTTP. Comic pages are decoded from the archive one at a time and cached in a small bitmap pool, so a 300 MB book costs one page in memory.
 
 Notes on the server side are in [docs/calibre-api.md](docs/calibre-api.md).
+
 
 
 

@@ -204,6 +204,7 @@ fun ShelfScreen(
                     state = groupState,
                     query = state.query,
                     images = images,
+                    listThumb = listThumb,
                     onRefresh = onRefreshGroups,
                     onOpen = onOpenGroup,
                     loadCover = loadGroupCover,
@@ -412,6 +413,7 @@ private fun GroupList(
     state: GroupListState,
     query: String,
     images: Images,
+    listThumb: ListThumb,
     onRefresh: () -> Unit,
     onOpen: (GroupEntry) -> Unit,
     loadCover: suspend (GroupEntry) -> String?,
@@ -440,7 +442,7 @@ private fun GroupList(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(shown, key = { it.name }) { entry ->
-                GroupRow(entry, mode, images, noun, loadCover) { onOpen(entry) }
+                GroupRow(entry, mode, images, noun, listThumb, loadCover) { onOpen(entry) }
             }
         }
     }
@@ -452,6 +454,7 @@ private fun GroupRow(
     mode: ShelfMode,
     images: Images,
     noun: String,
+    listThumb: ListThumb,
     loadCover: suspend (GroupEntry) -> String?,
     onClick: () -> Unit,
 ) {
@@ -472,8 +475,9 @@ private fun GroupRow(
             title = entry.name,
             images = images,
             corner = 8.dp,
+            targetWidth = listThumb.decodeWidth,
             modifier = Modifier
-                .width(44.dp)
+                .width(listThumb.widthDp.dp)
                 .aspectRatio(2f / 3f),
         )
         Spacer(Modifier.width(14.dp))
@@ -611,6 +615,7 @@ fun EmptyShelf(title: String, body: String) {
         )
     }
 }
+
 
 
 
