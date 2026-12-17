@@ -148,6 +148,10 @@
     <string name="theme_system">System</string>
     <string name="settings_language">Language</string>
     <string name="language_system">System default</string>
+    <string name="wood_oak">Warm oak</string>
+    <string name="wood_walnut">Walnut</string>
+    <string name="wood_ash">Black ash</string>
+    <string name="settings_wood_tone">Wood tone</string>
     <string name="settings_shelf">Shelf</string>
     <string name="settings_layout">Layout</string>
     <string name="layout_grid">Grid</string>

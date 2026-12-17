@@ -201,4 +201,8 @@
         <item quantity="one">%1$s कॅश्ड बुक · %2$s</item>
         <item quantity="other">%1$s कॅश्ड पुस्तके · %2$s</item>
     </plurals>
+    <string name="wood_oak">उबदार ओक</string>
+    <string name="wood_walnut">अक्रोड</string>
+    <string name="wood_ash">काळी राख</string>
+    <string name="settings_wood_tone">लाकडी टोन</string>
 </resources>

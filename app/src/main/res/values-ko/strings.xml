@@ -201,4 +201,8 @@
         <item quantity="one">%1$s 캐시된 책 · %2$s</item>
         <item quantity="other">%1$s 캐시된 책 · %2$s</item>
     </plurals>
+    <string name="wood_oak">따뜻한 참나무</string>
+    <string name="wood_walnut">호두</string>
+    <string name="wood_ash">검은 재</string>
+    <string name="settings_wood_tone">우드 톤</string>
 </resources>

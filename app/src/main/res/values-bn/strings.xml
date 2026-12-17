@@ -201,4 +201,8 @@
         <item quantity="one">%1$s ক্যাশ করা বই · %2$s</item>
         <item quantity="other">%1$s ক্যাশ করা বই · %2$s</item>
     </plurals>
+    <string name="wood_oak">উষ্ণ ওক</string>
+    <string name="wood_walnut">আখরোট</string>
+    <string name="wood_ash">কালো ছাই</string>
+    <string name="settings_wood_tone">কাঠের স্বর</string>
 </resources>

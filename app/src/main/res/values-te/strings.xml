@@ -201,4 +201,8 @@
         <item quantity="one">%1$s కాష్ చేసిన పుస్తకం · %2$s</item>
         <item quantity="other">%1$s కాష్ చేసిన పుస్తకాలు · %2$s</item>
     </plurals>
+    <string name="wood_oak">వెచ్చని ఓక్</string>
+    <string name="wood_walnut">వాల్నట్</string>
+    <string name="wood_ash">నల్ల బూడిద</string>
+    <string name="settings_wood_tone">చెక్క టోన్</string>
 </resources>

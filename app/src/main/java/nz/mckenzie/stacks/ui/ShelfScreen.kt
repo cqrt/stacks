@@ -69,6 +69,7 @@ import nz.mckenzie.stacks.ui.components.SearchGlyph
 import nz.mckenzie.stacks.ui.components.SettingsButton
 import nz.mckenzie.stacks.ui.components.ShelfGlyph
 import nz.mckenzie.stacks.ui.components.SortGlyph
+import nz.mckenzie.stacks.ui.components.WoodTone
 import nz.mckenzie.stacks.ui.components.formatCount
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,6 +99,7 @@ fun ShelfScreen(
     longReads: Boolean,
     readMarks: Boolean,
     listThumb: ListThumb,
+    woodTone: WoodTone,
     onFilter: (ShelfFilters) -> Unit,
     loadSummary: suspend (GroupEntry, ShelfMode) -> GroupSummary,
 ) {
@@ -223,6 +225,7 @@ fun ShelfScreen(
                     read = filters.read,
                     cover = cover,
                     listThumb = listThumb,
+                    woodTone = woodTone,
                     layout = layout,
                     tapReads = tapReads,
                     longReads = longReads,
@@ -276,6 +279,7 @@ private fun BooksGrid(
     read: ReadFilter,
     cover: CoverPreference,
     listThumb: ListThumb,
+    woodTone: WoodTone,
     layout: ShelfLayout,
     tapReads: Boolean,
     longReads: Boolean,
@@ -353,43 +357,20 @@ private fun BooksGrid(
                     }
                 }
             } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(cover.columns),
-                    state = gridState,
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(state.books, key = { it.id }) { book ->
-                        BookCell(
-                            book = book,
-                            images = images,
-                            progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
-                            coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
-                            decodeWidth = cover.decodeWidth,
-                            showReadMark = readMarks,
-                            onClick = { tap(book) },
-                            onLongClick = longAction?.let { action -> { action(book) } },
-                        )
-                    }
-                    if (state.loadingMore) {
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(56.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(22.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    }
-                }
+                Bookcase(
+                    books = state.books,
+                    woodTone = woodTone,
+                    images = images,
+                    positions = positions,
+                    serverKey = serverKey,
+                    cover = cover,
+                    readMarks = readMarks,
+                    onClick = tap,
+                    onLongClick = longAction,
+                    gridState = gridState,
+                    loadingMore = state.loadingMore,
+                    topPadding = 12.dp,
+                )
             }
 
             if (state.error != null) {

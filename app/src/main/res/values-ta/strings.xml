@@ -201,4 +201,8 @@
         <item quantity="one">%1$s தற்காலிக சேமிப்பு புத்தகம் · %2$s</item>
         <item quantity="other">%1$s தற்காலிக சேமிப்பு புத்தகங்கள் · %2$s</item>
     </plurals>
+    <string name="wood_oak">சூடான ஓக்</string>
+    <string name="wood_walnut">வால்நட்</string>
+    <string name="wood_ash">கருப்பு சாம்பல்</string>
+    <string name="settings_wood_tone">மர தொனி</string>
 </resources>

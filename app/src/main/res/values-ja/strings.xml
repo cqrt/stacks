@@ -201,4 +201,8 @@
         <item quantity="one">%1$s キャッシュされたブック · %2$s</item>
         <item quantity="other">%1$s キャッシュされたブック · %2$s</item>
     </plurals>
+    <string name="wood_oak">温かみのあるオーク材</string>
+    <string name="wood_walnut">ウォールナット</string>
+    <string name="wood_ash">ブラックアッシュ</string>
+    <string name="settings_wood_tone">ウッドトーン</string>
 </resources>

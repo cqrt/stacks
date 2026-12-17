@@ -201,4 +201,8 @@
         <item quantity="one">کتاب ذخیره شده %1$s · %2$s</item>
         <item quantity="other">کتاب های ذخیره شده %1$s · %2$s</item>
     </plurals>
+    <string name="wood_oak">بلوط گرم</string>
+    <string name="wood_walnut">گردو</string>
+    <string name="wood_ash">خاکستر سیاه</string>
+    <string name="settings_wood_tone">تن چوب</string>
 </resources>

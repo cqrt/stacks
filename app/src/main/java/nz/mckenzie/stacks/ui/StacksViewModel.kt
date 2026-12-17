@@ -779,6 +779,10 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsStore.updateCoverQuality(quality) }
     }
 
+    fun setWoodTone(tone: String) {
+        viewModelScope.launch { settingsStore.updateWoodTone(tone) }
+    }
+
     fun setShelfLayout(layout: String) {
         viewModelScope.launch { settingsStore.updateShelfLayout(layout) }
     }

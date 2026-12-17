@@ -201,4 +201,8 @@
         <item quantity="one">Libro en caché %1$s · %2$s</item>
         <item quantity="other">%1$s libros en caché · %2$s</item>
     </plurals>
+    <string name="wood_oak">Roble cálido</string>
+    <string name="wood_walnut">Nuez</string>
+    <string name="wood_ash">Ceniza negra</string>
+    <string name="settings_wood_tone">Tono de madera</string>
 </resources>

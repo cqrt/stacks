@@ -47,6 +47,7 @@ import nz.mckenzie.stacks.ui.components.BookCover
 import nz.mckenzie.stacks.ui.components.ReadingGlyph
 import nz.mckenzie.stacks.ui.components.SavedGlyph
 import nz.mckenzie.stacks.ui.components.ShelfGlyph
+import nz.mckenzie.stacks.ui.components.WoodTone
 import nz.mckenzie.stacks.ui.reader.ComicReaderScreen
 import nz.mckenzie.stacks.ui.reader.EpubReaderScreen
 import nz.mckenzie.stacks.ui.reader.ReaderMessage
@@ -160,6 +161,7 @@ private fun Main(
                     onFontSize = vm::setFontSize,
                     onCoverSize = vm::setCoverSize,
                     onCoverQuality = vm::setCoverQuality,
+                    onWoodTone = vm::setWoodTone,
                     onShelfLayout = vm::setShelfLayout,
                     onListCoverSize = vm::setListCoverSize,
                     onTapAction = vm::setTapAction,
@@ -195,6 +197,7 @@ private fun Main(
                     serverKey = vm.serverKey(),
                     cover = CoverPreference.from(settings),
                     listThumb = ListThumb.from(settings),
+                    woodTone = WoodTone.from(settings.woodTone),
                     layout = if (settings.shelfLayout == "list") ShelfLayout.List else ShelfLayout.Grid,
                     tapReads = settings.tapAction == "read",
                     longReads = settings.longPressAction == "read",
@@ -229,6 +232,7 @@ private fun Main(
                         filters = vm.filters,
                         cover = CoverPreference.from(settings),
                         listThumb = ListThumb.from(settings),
+                        woodTone = WoodTone.from(settings.woodTone),
                         layout = if (settings.shelfLayout == "list") ShelfLayout.List else ShelfLayout.Grid,
                         tapReads = settings.tapAction == "read",
                         longReads = settings.longPressAction == "read",

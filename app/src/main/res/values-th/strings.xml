@@ -201,4 +201,8 @@
         <item quantity="one">%1$s แคชบุ๊ค · %2$s</item>
         <item quantity="other">%1$s หนังสือที่แคชไว้ · %2$s</item>
     </plurals>
+    <string name="wood_oak">ไม้โอ๊กที่อบอุ่น</string>
+    <string name="wood_walnut">วอลนัท</string>
+    <string name="wood_ash">เถ้าสีดำ</string>
+    <string name="settings_wood_tone">โทนสีไม้</string>
 </resources>

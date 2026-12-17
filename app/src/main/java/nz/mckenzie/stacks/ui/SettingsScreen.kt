@@ -50,6 +50,7 @@ import nz.mckenzie.stacks.data.ReadDirection
 import nz.mckenzie.stacks.data.Settings
 import nz.mckenzie.stacks.ui.components.BackGlyph
 import nz.mckenzie.stacks.ui.components.ChevronGlyph
+import nz.mckenzie.stacks.ui.components.WoodTone
 import nz.mckenzie.stacks.ui.components.formatBytes
 import nz.mckenzie.stacks.ui.components.formatCount
 import kotlin.math.roundToInt
@@ -67,6 +68,7 @@ fun SettingsScreen(
     onFontSize: (Float) -> Unit,
     onCoverSize: (String) -> Unit,
     onCoverQuality: (String) -> Unit,
+    onWoodTone: (String) -> Unit,
     onShelfLayout: (String) -> Unit,
     onListCoverSize: (String) -> Unit,
     onTapAction: (String) -> Unit,
@@ -320,6 +322,22 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = stringResource(R.string.settings_wood_tone),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                WoodTone.entries.forEachIndexed { index, tone ->
+                    SegmentedButton(
+                        selected = settings.woodTone == tone.key,
+                        onClick = { onWoodTone(tone.key) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = WoodTone.entries.size),
+                    ) { Text(stringResource(tone.labelRes)) }
+                }
+            }
         }
 
         SettingsCard(stringResource(R.string.settings_storage)) {

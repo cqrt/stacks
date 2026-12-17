@@ -201,4 +201,8 @@
         <item quantity="one">Sách được lưu trong bộ nhớ đệm %1$s · %2$s</item>
         <item quantity="other">Sách được lưu trong bộ nhớ đệm %1$s · %2$s</item>
     </plurals>
+    <string name="wood_oak">Sồi ấm áp</string>
+    <string name="wood_walnut">Quả óc chó</string>
+    <string name="wood_ash">Tro đen</string>
+    <string name="settings_wood_tone">Tông màu gỗ</string>
 </resources>

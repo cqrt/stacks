@@ -44,6 +44,7 @@ import nz.mckenzie.stacks.ui.components.BookCell
 import nz.mckenzie.stacks.ui.components.BookRow
 import nz.mckenzie.stacks.ui.components.FilterButton
 import nz.mckenzie.stacks.ui.components.SettingsButton
+import nz.mckenzie.stacks.ui.components.WoodTone
 import nz.mckenzie.stacks.ui.components.bookFacts
 import nz.mckenzie.stacks.ui.components.bookFooter
 
@@ -58,6 +59,7 @@ fun GroupScreen(
     serverKey: String,
     cover: CoverPreference,
     listThumb: ListThumb,
+    woodTone: WoodTone,
     layout: ShelfLayout,
     tapReads: Boolean,
     longReads: Boolean,
@@ -189,27 +191,18 @@ fun GroupScreen(
                         }
                     }
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(cover.columns),
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(shown, key = { it.id }) { book ->
-                            BookCell(
-                                book = book,
-                                images = images,
-                                progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
-                                label = groupLabel(mode, book),
-                                coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
-                                decodeWidth = cover.decodeWidth,
-                                showReadMark = readMarks,
-                                onClick = { tap(book) },
-                                onLongClick = longAction?.let { action -> { action(book) } },
-                            )
-                        }
-                    }
+                    Bookcase(
+                        books = shown,
+                        woodTone = woodTone,
+                        images = images,
+                        positions = positions,
+                        serverKey = serverKey,
+                        cover = cover,
+                        readMarks = readMarks,
+                        onClick = tap,
+                        onLongClick = longAction,
+                        topPadding = 14.dp,
+                    )
                 }
         }
     }

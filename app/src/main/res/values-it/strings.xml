@@ -201,4 +201,8 @@
         <item quantity="one">Libro memorizzato nella cache %1$s · %2$s</item>
         <item quantity="other">Libri memorizzati nella cache %1$s · %2$s</item>
     </plurals>
+    <string name="wood_oak">Rovere caldo</string>
+    <string name="wood_walnut">Noce</string>
+    <string name="wood_ash">Cenere nera</string>
+    <string name="settings_wood_tone">Tono del legno</string>
 </resources>

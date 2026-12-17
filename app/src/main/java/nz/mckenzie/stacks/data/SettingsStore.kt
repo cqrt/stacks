@@ -36,6 +36,7 @@ data class Settings(
     val deviceId: String = "",
     val coverSize: String = "medium",
     val coverQuality: String = "full",
+    val woodTone: String = "oak",
     val shelfLayout: String = "grid",
     val listCoverSize: String = "medium",
     val tapAction: String = "details",
@@ -64,6 +65,7 @@ class SettingsStore(private val context: Context) {
         val deviceId = stringPreferencesKey("device_id")
         val coverSize = stringPreferencesKey("cover_size")
         val coverQuality = stringPreferencesKey("cover_quality")
+        val woodTone = stringPreferencesKey("wood_tone")
         val shelfLayout = stringPreferencesKey("shelf_layout")
         val listCoverSize = stringPreferencesKey("list_cover_size")
         val tapAction = stringPreferencesKey("tap_action")
@@ -88,6 +90,7 @@ class SettingsStore(private val context: Context) {
             deviceId = prefs[Keys.deviceId].orEmpty(),
             coverSize = prefs[Keys.coverSize] ?: "medium",
             coverQuality = prefs[Keys.coverQuality] ?: "full",
+            woodTone = prefs[Keys.woodTone] ?: "oak",
             shelfLayout = prefs[Keys.shelfLayout] ?: "grid",
             listCoverSize = prefs[Keys.listCoverSize] ?: "medium",
             tapAction = prefs[Keys.tapAction] ?: "details",
@@ -148,6 +151,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun updateCoverQuality(quality: String) {
         context.settingsData.edit { it[Keys.coverQuality] = quality }
+    }
+
+    suspend fun updateWoodTone(tone: String) {
+        context.settingsData.edit { it[Keys.woodTone] = tone }
     }
 
     suspend fun updateShelfLayout(layout: String) {

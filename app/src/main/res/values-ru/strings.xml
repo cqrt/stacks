@@ -221,4 +221,8 @@
         <item quantity="many">%1$s книг в кэше · %2$s</item>
         <item quantity="other">%1$s книг в кэше · %2$s</item>
     </plurals>
+    <string name="wood_oak">Теплый дуб</string>
+    <string name="wood_walnut">Орех</string>
+    <string name="wood_ash">Черный ясень</string>
+    <string name="settings_wood_tone">Древесный тон</string>
 </resources>

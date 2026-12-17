@@ -201,4 +201,8 @@
         <item quantity="one">%1$s የተሸጎጠ መጽሐፍ · %2$s</item>
         <item quantity="other">%1$s የተሸጎጡ መጻሕፍት · %2$s</item>
     </plurals>
+    <string name="wood_oak">ሞቅ ያለ የኦክ ዛፍ</string>
+    <string name="wood_walnut">ዋልኑት</string>
+    <string name="wood_ash">ጥቁር አመድ</string>
+    <string name="settings_wood_tone">የእንጨት ድምጽ</string>
 </resources>

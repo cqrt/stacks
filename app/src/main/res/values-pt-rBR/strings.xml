@@ -201,4 +201,8 @@
         <item quantity="one">Livro em cache %1$s · %2$s</item>
         <item quantity="other">Livros em cache %1$s · %2$s</item>
     </plurals>
+    <string name="wood_oak">Carvalho quente</string>
+    <string name="wood_walnut">Noz</string>
+    <string name="wood_ash">Cinza negra</string>
+    <string name="settings_wood_tone">Tom de madeira</string>
 </resources>

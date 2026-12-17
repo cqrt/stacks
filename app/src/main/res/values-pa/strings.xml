@@ -201,4 +201,8 @@
         <item quantity="one">%1$s ਕੈਸ਼ ਕੀਤੀ ਕਿਤਾਬ · %2$s</item>
         <item quantity="other">%1$s ਕੈਸ਼ ਕੀਤੀਆਂ ਕਿਤਾਬਾਂ · %2$s</item>
     </plurals>
+    <string name="wood_oak">ਗਰਮ ਓਕ</string>
+    <string name="wood_walnut">ਅਖਰੋਟ</string>
+    <string name="wood_ash">ਕਾਲੀ ਸੁਆਹ</string>
+    <string name="settings_wood_tone">ਲੱਕੜ ਟੋਨ</string>
 </resources>

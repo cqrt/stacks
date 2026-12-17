@@ -201,4 +201,8 @@
         <item quantity="one">%1$s zwischengespeichertes Buch · %2$s</item>
         <item quantity="other">%1$s zwischengespeicherte Bücher · %2$s</item>
     </plurals>
+    <string name="wood_oak">Warme Eiche</string>
+    <string name="wood_walnut">Nussbaum</string>
+    <string name="wood_ash">Schwarze Asche</string>
+    <string name="settings_wood_tone">Holzton</string>
 </resources>

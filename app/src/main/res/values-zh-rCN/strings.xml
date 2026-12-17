@@ -201,4 +201,8 @@
         <item quantity="one">%1$s 缓存书​​·%2$s</item>
         <item quantity="other">%1$s 缓存书​​籍 · %2$s</item>
     </plurals>
+    <string name="wood_oak">温暖的橡木</string>
+    <string name="wood_walnut">核桃</string>
+    <string name="wood_ash">黑灰</string>
+    <string name="settings_wood_tone">木色调</string>
 </resources>

@@ -201,4 +201,8 @@
         <item quantity="one">Buku cache %1$s · %2$s</item>
         <item quantity="other">Buku cache %1$s · %2$s</item>
     </plurals>
+    <string name="wood_oak">Oak anget</string>
+    <string name="wood_walnut">Walnut</string>
+    <string name="wood_ash">Awu ireng</string>
+    <string name="settings_wood_tone">Nada kayu</string>
 </resources>

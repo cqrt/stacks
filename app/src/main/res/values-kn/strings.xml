@@ -201,4 +201,8 @@
         <item quantity="one">%1$s ಕ್ಯಾಶ್ ಮಾಡಿದ ಪುಸ್ತಕ · %2$s</item>
         <item quantity="other">%1$s ಕ್ಯಾಶ್ ಮಾಡಿದ ಪುಸ್ತಕಗಳು · %2$s</item>
     </plurals>
+    <string name="wood_oak">ಬೆಚ್ಚಗಿನ ಓಕ್</string>
+    <string name="wood_walnut">ವಾಲ್ನಟ್</string>
+    <string name="wood_ash">ಕಪ್ಪು ಬೂದಿ</string>
+    <string name="settings_wood_tone">ಮರದ ಟೋನ್</string>
 </resources>

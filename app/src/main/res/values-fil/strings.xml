@@ -201,4 +201,8 @@
         <item quantity="one">%1$s naka-cache na aklat · %2$s</item>
         <item quantity="other">%1$s naka-cache na mga aklat · %2$s</item>
     </plurals>
+    <string name="wood_oak">Mainit na oak</string>
+    <string name="wood_walnut">Walnut</string>
+    <string name="wood_ash">Itim na abo</string>
+    <string name="settings_wood_tone">Kahoy na tono</string>
 </resources>

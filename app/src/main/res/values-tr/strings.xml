@@ -201,4 +201,8 @@
         <item quantity="one">%1$s önbelleğe alınmış kitap · %2$s</item>
         <item quantity="other">%1$s önbelleğe alınmış kitaplar · %2$s</item>
     </plurals>
+    <string name="wood_oak">Sıcak meşe</string>
+    <string name="wood_walnut">Ceviz</string>
+    <string name="wood_ash">Kara kül</string>
+    <string name="settings_wood_tone">Ahşap tonu</string>
 </resources>
