@@ -205,4 +205,6 @@
     <string name="wood_walnut">અખરોટ</string>
     <string name="wood_ash">કાળી રાખ</string>
     <string name="settings_wood_tone">વુડ ટોન</string>
+    <string name="settings_covers_per_shelf">શેલ્ફ દીઠ આવરી લે છે</string>
+    <string name="settings_shelf_titles">શેલ્ફ પર શીર્ષકો</string>
 </resources>

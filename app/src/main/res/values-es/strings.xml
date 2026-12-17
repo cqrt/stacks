@@ -205,4 +205,6 @@
     <string name="wood_walnut">Nuez</string>
     <string name="wood_ash">Ceniza negra</string>
     <string name="settings_wood_tone">Tono de madera</string>
+    <string name="settings_covers_per_shelf">Cubiertas por estante</string>
+    <string name="settings_shelf_titles">Títulos en el estante</string>
 </resources>

@@ -205,4 +205,6 @@
     <string name="wood_walnut">Kenari</string>
     <string name="wood_ash">Abu hitam</string>
     <string name="settings_wood_tone">Nada kayu</string>
+    <string name="settings_covers_per_shelf">Penutup per rak</string>
+    <string name="settings_shelf_titles">Judul di rak</string>
 </resources>

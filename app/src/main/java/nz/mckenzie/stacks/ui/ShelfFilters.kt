@@ -30,20 +30,24 @@ data class ListThumb(val widthDp: Int, val decodeWidth: Int) {
     }
 }
 
-/** How big the covers are drawn, and whether the sharp version is fetched. */
+/** How many books stand on one shelf, from 2 to 5. */
+fun coversPerShelf(settings: Settings): Int =
+    settings.coversPerShelf.toIntOrNull()?.coerceIn(2, 5) ?: 3
+
+/** How sharp a cover is fetched, and whether the small thumbnail is used instead. */
 data class CoverPreference(
-    val columns: Int,
     val decodeWidth: Int,
     val thumbnail: Boolean,
 ) {
     companion object {
         fun from(settings: Settings): CoverPreference {
-            val (columns, decode) = when (settings.coverSize) {
-                "small" -> 6 to 300
-                "medium" -> 5 to 420
-                else -> 4 to 560
+            val decode = when (coversPerShelf(settings)) {
+                2 -> 720
+                4 -> 460
+                5 -> 400
+                else -> 560
             }
-            return CoverPreference(columns, decode, settings.coverQuality == "thumb")
+            return CoverPreference(decode, settings.coverQuality == "thumb")
         }
     }
 }

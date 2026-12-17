@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.dp
 import nz.mckenzie.stacks.R
 
@@ -58,19 +60,25 @@ fun rememberWoodBitmap(@DrawableRes id: Int): ImageBitmap? {
     return remember(id) { WoodBitmaps.bitmap(resources, id) }
 }
 
-/** The grain panel that fills the shelf area behind the books. */
+/**
+ * The grain panel that fills the shelf area behind the books. [scrollPx] is
+ * how far the shelves have scrolled, so the knots move with the books while
+ * the panel still fills the whole viewport.
+ */
 @Composable
-fun BookcaseBack(tone: WoodTone, modifier: Modifier = Modifier) {
+fun BookcaseBack(tone: WoodTone, scrollPx: Float = 0f, modifier: Modifier = Modifier) {
     val back = rememberWoodBitmap(tone.backRes)
-    Canvas(modifier) {
+    Canvas(modifier.clipToBounds()) {
         val bitmap = back ?: return@Canvas
         // Draw the grain larger than the tile so a knot turns up rarely, not in rows.
-        scale(scaleX = 1.6f, scaleY = 1.6f, pivot = Offset.Zero) {
-            drawRect(
-                brush = ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated)),
-                topLeft = Offset.Zero,
-                size = Size(size.width / 1.6f, size.height / 1.6f),
-            )
+        withTransform({ translate(0f, -scrollPx) }) {
+            scale(scaleX = 1.6f, scaleY = 1.6f, pivot = Offset.Zero) {
+                drawRect(
+                    brush = ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated)),
+                    topLeft = Offset.Zero,
+                    size = Size(size.width / 1.6f, (size.height + scrollPx) / 1.6f + 1f),
+                )
+            }
         }
         // Shade where the top of the case and its sides fall out of the light.
         val top = 26.dp.toPx().coerceAtMost(size.height)

@@ -245,4 +245,6 @@
     <string name="wood_walnut">الجوز</string>
     <string name="wood_ash">الرماد الأسود</string>
     <string name="settings_wood_tone">لهجة الخشب</string>
+    <string name="settings_covers_per_shelf">يغطي لكل رف</string>
+    <string name="settings_shelf_titles">العناوين على الرف</string>
 </resources>

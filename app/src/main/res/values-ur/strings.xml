@@ -205,4 +205,6 @@
     <string name="wood_walnut">اخروٹ</string>
     <string name="wood_ash">کالی راکھ</string>
     <string name="settings_wood_tone">لکڑی کا لہجہ</string>
+    <string name="settings_covers_per_shelf">کور فی شیلف</string>
+    <string name="settings_shelf_titles">شیلف پر عنوانات</string>
 </resources>

@@ -771,8 +771,8 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsStore.updateFontSize(size) }
     }
 
-    fun setCoverSize(size: String) {
-        viewModelScope.launch { settingsStore.updateCoverSize(size) }
+    fun setCoversPerShelf(count: String) {
+        viewModelScope.launch { settingsStore.updateCoversPerShelf(count) }
     }
 
     fun setCoverQuality(quality: String) {
@@ -781,6 +781,10 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setWoodTone(tone: String) {
         viewModelScope.launch { settingsStore.updateWoodTone(tone) }
+    }
+
+    fun setShelfTitles(show: Boolean) {
+        viewModelScope.launch { settingsStore.updateShelfTitles(show) }
     }
 
     fun setShelfLayout(layout: String) {

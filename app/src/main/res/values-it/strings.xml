@@ -205,4 +205,6 @@
     <string name="wood_walnut">Noce</string>
     <string name="wood_ash">Cenere nera</string>
     <string name="settings_wood_tone">Tono del legno</string>
+    <string name="settings_covers_per_shelf">Coperture per ripiano</string>
+    <string name="settings_shelf_titles">Titoli sullo scaffale</string>
 </resources>

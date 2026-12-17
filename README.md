@@ -8,7 +8,7 @@ You point it at the Content server on your computer, and your shelf appears as a
 
 - **Browse and search the library.** Covers, titles, authors, series. Search runs on the server, so it works the same as Calibre's own search box.
 - **Groups.** Switch the shelf to Series, Authors, Publishers or Tags to browse by those instead of one long list. Open a group to get its books, with a series in reading order and its first cover on the row.
-- **Shelves or list.** Covers stand on wooden shelves against a grain back panel, three books to a shelf on a phone so the titles stay readable. The shelf lip carries the title only, and the wood comes in warm oak, walnut or black ash. Switch the layout to get rows that lead with the title instead.
+- **Shelves or list.** Covers stand on wooden shelves against a grain back panel that scrolls with them. Pick two to five books per shelf, and turn the titles on the shelf lip on or off; even covers alone sit in a real case. The wood comes in warm oak, walnut or black ash. Switch the layout to get rows that lead with the title instead.
 - **Your taps.** A tap can open the details or go straight into the book, and a long press can do the other. Finished covers can carry a green tick on their top corner, or leave it off. The filter and the settings cog are on every shelf and group page.
 - **Filter and sort.** Narrow the whole shelf to what you haven't read, and sort by title, series, date added or date published.
 - **The next issue.** Finish an issue and the next one in the series is a tap away.
@@ -49,7 +49,7 @@ Books you read without keeping them are cached on the phone for a while. Setting
 
 Covers are kept on the phone too, so the shelf opens without fetching them again every time.
 
-On a phone the bookcase holds three books to a shelf. On a wider screen the Cover size setting sets four, five or six across. Covers can load the small thumbnail or the full cover. In the list layout, the thumbnail beside each row has its own size, so the title keeps its room. The covers on the series, author, publisher and tag rows follow the same size and the same Cover quality choice, so a bigger row doesn't turn soft.
+Covers per shelf sets two to five books on each board; the cover is fetched a little sharper when fewer share a shelf. Titles on the shelf puts the title on the board's lip, or hides it for shorter shelves. Covers can load the small thumbnail or the full cover. In the list layout, the thumbnail beside each row has its own size, so the title keeps its room. The covers on the series, author, publisher and tag rows follow the same size and the same Cover quality choice, so a bigger row doesn't turn soft.
 
 In the list layout, each series row says how many of its issues you've read, with a thin bar under the name. Each issue row says where it sits in the series, its format, size and page count, then when it was added and its tags.
 

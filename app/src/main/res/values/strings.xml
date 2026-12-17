@@ -148,6 +148,8 @@
     <string name="theme_system">System</string>
     <string name="settings_language">Language</string>
     <string name="language_system">System default</string>
+    <string name="settings_covers_per_shelf">Covers per shelf</string>
+    <string name="settings_shelf_titles">Titles on the shelf</string>
     <string name="wood_oak">Warm oak</string>
     <string name="wood_walnut">Walnut</string>
     <string name="wood_ash">Black ash</string>

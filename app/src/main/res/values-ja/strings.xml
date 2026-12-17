@@ -205,4 +205,6 @@
     <string name="wood_walnut">ウォールナット</string>
     <string name="wood_ash">ブラックアッシュ</string>
     <string name="settings_wood_tone">ウッドトーン</string>
+    <string name="settings_covers_per_shelf">棚ごとのカバー</string>
+    <string name="settings_shelf_titles">棚にあるタイトル</string>
 </resources>

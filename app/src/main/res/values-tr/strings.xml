@@ -205,4 +205,6 @@
     <string name="wood_walnut">Ceviz</string>
     <string name="wood_ash">Kara kül</string>
     <string name="settings_wood_tone">Ahşap tonu</string>
+    <string name="settings_covers_per_shelf">Raf başına kapak</string>
+    <string name="settings_shelf_titles">Raftaki başlıklar</string>
 </resources>

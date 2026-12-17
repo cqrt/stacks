@@ -205,4 +205,6 @@
     <string name="wood_walnut">अक्रोड</string>
     <string name="wood_ash">काळी राख</string>
     <string name="settings_wood_tone">लाकडी टोन</string>
+    <string name="settings_covers_per_shelf">प्रति शेल्फ कव्हर</string>
+    <string name="settings_shelf_titles">शेल्फ वर शीर्षके</string>
 </resources>

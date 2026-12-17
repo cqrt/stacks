@@ -205,4 +205,6 @@
     <string name="wood_walnut">আখরোট</string>
     <string name="wood_ash">কালো ছাই</string>
     <string name="settings_wood_tone">কাঠের স্বর</string>
+    <string name="settings_covers_per_shelf">তাক প্রতি কভার</string>
+    <string name="settings_shelf_titles">তাক উপর শিরোনাম</string>
 </resources>

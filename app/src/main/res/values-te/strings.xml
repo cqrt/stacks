@@ -205,4 +205,6 @@
     <string name="wood_walnut">వాల్నట్</string>
     <string name="wood_ash">నల్ల బూడిద</string>
     <string name="settings_wood_tone">చెక్క టోన్</string>
+    <string name="settings_covers_per_shelf">షెల్ఫ్‌కు కవర్లు</string>
+    <string name="settings_shelf_titles">షెల్ఫ్‌లో శీర్షికలు</string>
 </resources>

@@ -34,9 +34,10 @@ data class Settings(
     val readDirection: ReadDirection = ReadDirection.LeftToRight,
     val fontSize: Float = 18f,
     val deviceId: String = "",
-    val coverSize: String = "medium",
+    val coversPerShelf: String = "3",
     val coverQuality: String = "full",
     val woodTone: String = "oak",
+    val shelfTitles: Boolean = true,
     val shelfLayout: String = "grid",
     val listCoverSize: String = "medium",
     val tapAction: String = "details",
@@ -63,9 +64,10 @@ class SettingsStore(private val context: Context) {
         val direction = stringPreferencesKey("read_direction")
         val fontSize = stringPreferencesKey("font_size")
         val deviceId = stringPreferencesKey("device_id")
-        val coverSize = stringPreferencesKey("cover_size")
+        val coversPerShelf = stringPreferencesKey("covers_per_shelf")
         val coverQuality = stringPreferencesKey("cover_quality")
         val woodTone = stringPreferencesKey("wood_tone")
+        val shelfTitles = booleanPreferencesKey("shelf_titles")
         val shelfLayout = stringPreferencesKey("shelf_layout")
         val listCoverSize = stringPreferencesKey("list_cover_size")
         val tapAction = stringPreferencesKey("tap_action")
@@ -88,9 +90,10 @@ class SettingsStore(private val context: Context) {
             },
             fontSize = prefs[Keys.fontSize]?.toFloatOrNull() ?: 18f,
             deviceId = prefs[Keys.deviceId].orEmpty(),
-            coverSize = prefs[Keys.coverSize] ?: "medium",
+            coversPerShelf = prefs[Keys.coversPerShelf] ?: "3",
             coverQuality = prefs[Keys.coverQuality] ?: "full",
             woodTone = prefs[Keys.woodTone] ?: "oak",
+            shelfTitles = prefs[Keys.shelfTitles] ?: true,
             shelfLayout = prefs[Keys.shelfLayout] ?: "grid",
             listCoverSize = prefs[Keys.listCoverSize] ?: "medium",
             tapAction = prefs[Keys.tapAction] ?: "details",
@@ -145,8 +148,8 @@ class SettingsStore(private val context: Context) {
         context.settingsData.edit { it[Keys.fontSize] = size.toString() }
     }
 
-    suspend fun updateCoverSize(size: String) {
-        context.settingsData.edit { it[Keys.coverSize] = size }
+    suspend fun updateCoversPerShelf(count: String) {
+        context.settingsData.edit { it[Keys.coversPerShelf] = count }
     }
 
     suspend fun updateCoverQuality(quality: String) {
@@ -155,6 +158,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun updateWoodTone(tone: String) {
         context.settingsData.edit { it[Keys.woodTone] = tone }
+    }
+
+    suspend fun updateShelfTitles(show: Boolean) {
+        context.settingsData.edit { it[Keys.shelfTitles] = show }
     }
 
     suspend fun updateShelfLayout(layout: String) {

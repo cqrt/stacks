@@ -205,4 +205,6 @@
     <string name="wood_walnut">ਅਖਰੋਟ</string>
     <string name="wood_ash">ਕਾਲੀ ਸੁਆਹ</string>
     <string name="settings_wood_tone">ਲੱਕੜ ਟੋਨ</string>
+    <string name="settings_covers_per_shelf">ਪ੍ਰਤੀ ਸ਼ੈਲਫ ਕਵਰ ਕਰਦਾ ਹੈ</string>
+    <string name="settings_shelf_titles">ਸ਼ੈਲਫ \'ਤੇ ਸਿਰਲੇਖ</string>
 </resources>

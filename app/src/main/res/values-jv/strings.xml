@@ -205,4 +205,6 @@
     <string name="wood_walnut">Walnut</string>
     <string name="wood_ash">Awu ireng</string>
     <string name="settings_wood_tone">Nada kayu</string>
+    <string name="settings_covers_per_shelf">Isine saben beting</string>
+    <string name="settings_shelf_titles">Judhul ing beting</string>
 </resources>

@@ -66,9 +66,10 @@ fun SettingsScreen(
     onLanguage: (String) -> Unit,
     onDirection: (ReadDirection) -> Unit,
     onFontSize: (Float) -> Unit,
-    onCoverSize: (String) -> Unit,
+    onCoversPerShelf: (String) -> Unit,
     onCoverQuality: (String) -> Unit,
     onWoodTone: (String) -> Unit,
+    onShelfTitles: (Boolean) -> Unit,
     onShelfLayout: (String) -> Unit,
     onListCoverSize: (String) -> Unit,
     onTapAction: (String) -> Unit,
@@ -279,22 +280,18 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                text = stringResource(R.string.settings_cover_size),
+                text = stringResource(R.string.settings_covers_per_shelf),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(
-                    "small" to stringResource(R.string.size_small),
-                    "medium" to stringResource(R.string.size_medium),
-                    "large" to stringResource(R.string.size_large),
-                ).forEachIndexed { index, (key, label) ->
+                listOf("2", "3", "4", "5").forEachIndexed { index, key ->
                     SegmentedButton(
-                        selected = settings.coverSize == key,
-                        onClick = { onCoverSize(key) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
-                    ) { Text(label) }
+                        selected = settings.coversPerShelf == key,
+                        onClick = { onCoversPerShelf(key) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 4),
+                    ) { Text(key) }
                 }
             }
             Spacer(Modifier.height(18.dp))
@@ -337,6 +334,19 @@ fun SettingsScreen(
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = WoodTone.entries.size),
                     ) { Text(stringResource(tone.labelRes)) }
                 }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.settings_shelf_titles),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.Switch(
+                    checked = settings.shelfTitles,
+                    onCheckedChange = onShelfTitles,
+                )
             }
         }
 

@@ -205,4 +205,6 @@
     <string name="wood_walnut">گردو</string>
     <string name="wood_ash">خاکستر سیاه</string>
     <string name="settings_wood_tone">تن چوب</string>
+    <string name="settings_covers_per_shelf">پوشش در هر قفسه</string>
+    <string name="settings_shelf_titles">عناوین در قفسه</string>
 </resources>

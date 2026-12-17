@@ -205,4 +205,6 @@
     <string name="wood_walnut">核桃</string>
     <string name="wood_ash">黑灰</string>
     <string name="settings_wood_tone">木色調</string>
+    <string name="settings_covers_per_shelf">每個架子的蓋子</string>
+    <string name="settings_shelf_titles">書架上的標題</string>
 </resources>

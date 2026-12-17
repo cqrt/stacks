@@ -205,4 +205,6 @@
     <string name="wood_walnut">ዋልኑት</string>
     <string name="wood_ash">ጥቁር አመድ</string>
     <string name="settings_wood_tone">የእንጨት ድምጽ</string>
+    <string name="settings_covers_per_shelf">ሽፋኖች በመደርደሪያ</string>
+    <string name="settings_shelf_titles">በመደርደሪያው ላይ ያሉ ርዕሶች</string>
 </resources>

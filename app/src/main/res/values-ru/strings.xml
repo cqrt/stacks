@@ -225,4 +225,6 @@
     <string name="wood_walnut">Орех</string>
     <string name="wood_ash">Черный ясень</string>
     <string name="settings_wood_tone">Древесный тон</string>
+    <string name="settings_covers_per_shelf">Чехлы на полку</string>
+    <string name="settings_shelf_titles">Титулы на полке</string>
 </resources>

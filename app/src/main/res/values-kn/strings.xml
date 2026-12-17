@@ -205,4 +205,6 @@
     <string name="wood_walnut">ವಾಲ್ನಟ್</string>
     <string name="wood_ash">ಕಪ್ಪು ಬೂದಿ</string>
     <string name="settings_wood_tone">ಮರದ ಟೋನ್</string>
+    <string name="settings_covers_per_shelf">ಪ್ರತಿ ಶೆಲ್ಫ್‌ಗೆ ಕವರ್‌ಗಳು</string>
+    <string name="settings_shelf_titles">ಶೆಲ್ಫ್‌ನಲ್ಲಿ ಶೀರ್ಷಿಕೆಗಳು</string>
 </resources>

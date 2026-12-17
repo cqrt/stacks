@@ -205,4 +205,6 @@
     <string name="wood_walnut">Quả óc chó</string>
     <string name="wood_ash">Tro đen</string>
     <string name="settings_wood_tone">Tông màu gỗ</string>
+    <string name="settings_covers_per_shelf">Bìa mỗi kệ</string>
+    <string name="settings_shelf_titles">Tiêu đề trên kệ</string>
 </resources>

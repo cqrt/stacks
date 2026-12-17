@@ -205,4 +205,6 @@
     <string name="wood_walnut">วอลนัท</string>
     <string name="wood_ash">เถ้าสีดำ</string>
     <string name="settings_wood_tone">โทนสีไม้</string>
+    <string name="settings_covers_per_shelf">ครอบคลุมต่อชั้นวาง</string>
+    <string name="settings_shelf_titles">ชื่อเรื่องบนหิ้ง</string>
 </resources>

@@ -205,4 +205,6 @@
     <string name="wood_walnut">Gyada</string>
     <string name="wood_ash">Bakar ash</string>
     <string name="settings_wood_tone">Sautin itace</string>
+    <string name="settings_covers_per_shelf">Rufe kowane shiryayye</string>
+    <string name="settings_shelf_titles">Titles a kan shiryayye</string>
 </resources>

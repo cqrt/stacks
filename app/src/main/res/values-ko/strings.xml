@@ -205,4 +205,6 @@
     <string name="wood_walnut">호두</string>
     <string name="wood_ash">검은 재</string>
     <string name="settings_wood_tone">우드 톤</string>
+    <string name="settings_covers_per_shelf">선반당 커버</string>
+    <string name="settings_shelf_titles">선반에 있는 제목</string>
 </resources>

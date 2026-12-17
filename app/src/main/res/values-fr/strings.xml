@@ -205,4 +205,6 @@
     <string name="wood_walnut">Noyer</string>
     <string name="wood_ash">Frêne noir</string>
     <string name="settings_wood_tone">Ton bois</string>
+    <string name="settings_covers_per_shelf">Couvertures par étagère</string>
+    <string name="settings_shelf_titles">Titres en rayon</string>
 </resources>

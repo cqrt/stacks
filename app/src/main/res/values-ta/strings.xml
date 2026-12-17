@@ -205,4 +205,6 @@
     <string name="wood_walnut">வால்நட்</string>
     <string name="wood_ash">கருப்பு சாம்பல்</string>
     <string name="settings_wood_tone">மர தொனி</string>
+    <string name="settings_covers_per_shelf">ஒரு அலமாரிக்கு கவர்கள்</string>
+    <string name="settings_shelf_titles">அலமாரியில் தலைப்புகள்</string>
 </resources>

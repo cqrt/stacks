@@ -205,4 +205,6 @@
     <string name="wood_walnut">Walnut</string>
     <string name="wood_ash">Majivu meusi</string>
     <string name="settings_wood_tone">Toni ya mbao</string>
+    <string name="settings_covers_per_shelf">Vifuniko kwa rafu</string>
+    <string name="settings_shelf_titles">Majina kwenye rafu</string>
 </resources>

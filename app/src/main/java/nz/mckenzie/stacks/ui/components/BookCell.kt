@@ -1,5 +1,7 @@
 package nz.mckenzie.stacks.ui.components
 
+import android.graphics.BlurMaskFilter
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -34,8 +36,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nz.mckenzie.stacks.data.Images
@@ -44,16 +49,41 @@ import nz.mckenzie.stacks.data.calibre.Book
 import nz.mckenzie.stacks.ui.theme.ReadGreen
 
 /** Shared geometry of one bookcase cell, in dp. */
-private val InnerPad = 7.dp
+private val InnerPad = 11.dp
 private val TopDepth = 10.dp
 private val BookOverlap = 5.dp
 private val FaceHeight = 44.dp
-private val ShadowDepth = 14.dp
+private val BareLip = 16.dp
+private val ShadowDepth = 18.dp
 private val TitleTop = 5.dp
 private val TitleHeight = 34.dp
 private val BackInset = 2.5.dp
 
 private val ShelfLabel = Color(0xFFFBF2E2)
+
+private var castShadowBlur = -1f
+private var castShadowPaint: Paint? = null
+
+private fun softShadowPaint(blurPx: Float, alpha: Int): Paint {
+    val paint = castShadowPaint?.takeIf { castShadowBlur == blurPx } ?: Paint().apply {
+        color = android.graphics.Color.BLACK
+        isAntiAlias = true
+        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+    }.also {
+        castShadowBlur = blurPx
+        castShadowPaint = it
+    }
+    paint.alpha = alpha
+    return paint
+}
+
+private fun shelfFaceHeight(showTitle: Boolean): Dp = if (showTitle) FaceHeight else BareLip
+
+/** Height of one row of the bookcase at a given cell width. */
+internal fun shelfCellHeight(width: Dp, showTitle: Boolean): Dp {
+    val coverHeight = (width - InnerPad * 2) * 1.5f
+    return coverHeight + (TopDepth - BookOverlap) + shelfFaceHeight(showTitle) + ShadowDepth
+}
 
 /**
  * One book standing on the wooden bookcase shelf. The cover sits half-way
@@ -75,16 +105,18 @@ fun BookCell(
     column: Int = 0,
     columns: Int = 3,
     row: Int = 0,
+    showTitle: Boolean = true,
 ) {
     val board = rememberWoodBitmap(woodTone.boardRes)
     val finished = (progress?.percent ?: 0f) >= 0.995f
+    val faceHeight = shelfFaceHeight(showTitle)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         val coverHeight = (maxWidth - InnerPad * 2) * 1.5f
-        val cellHeight = coverHeight + (TopDepth - BookOverlap) + FaceHeight + ShadowDepth
+        val cellHeight = shelfCellHeight(maxWidth, showTitle)
 
         Canvas(Modifier.matchParentSize()) {
             drawShelfBoard(
@@ -95,7 +127,7 @@ fun BookCell(
                 coverBottom = coverHeight.toPx(),
                 topDepth = TopDepth.toPx(),
                 overlap = BookOverlap.toPx(),
-                faceHeight = FaceHeight.toPx(),
+                faceHeight = faceHeight.toPx(),
                 shadowDepth = ShadowDepth.toPx(),
                 backInset = BackInset.toPx(),
                 innerPad = InnerPad.toPx(),
@@ -170,21 +202,26 @@ fun BookCell(
                     }
                 }
             }
-            Spacer(Modifier.height(TopDepth - BookOverlap + TitleTop))
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = InnerPad + 1.dp)
-                    .height(TitleHeight),
-            ) {
-                Text(
-                    text = book.title,
-                    style = MaterialTheme.typography.titleSmall.copy(lineHeight = 17.sp),
-                    color = ShelfLabel,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Spacer(Modifier.height(TopDepth - BookOverlap))
+            if (showTitle) {
+                Spacer(Modifier.height(TitleTop))
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = InnerPad + 1.dp)
+                        .height(TitleHeight),
+                ) {
+                    Text(
+                        text = book.title,
+                        style = MaterialTheme.typography.titleSmall.copy(lineHeight = 17.sp),
+                        color = ShelfLabel,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(faceHeight - TitleTop - TitleHeight))
+            } else {
+                Spacer(Modifier.height(faceHeight))
             }
-            Spacer(Modifier.height(FaceHeight - TitleTop - TitleHeight))
             Spacer(Modifier.height(ShadowDepth))
         }
     }
@@ -197,11 +234,12 @@ fun ShelfFiller(
     column: Int,
     row: Int,
     modifier: Modifier = Modifier,
+    showTitle: Boolean = true,
 ) {
     val board = rememberWoodBitmap(woodTone.boardRes)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val coverHeight = (maxWidth - InnerPad * 2) * 1.5f
-        val cellHeight = coverHeight + (TopDepth - BookOverlap) + FaceHeight + ShadowDepth
+        val cellHeight = shelfCellHeight(maxWidth, showTitle)
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -215,10 +253,11 @@ fun ShelfFiller(
                 coverBottom = coverHeight.toPx(),
                 topDepth = TopDepth.toPx(),
                 overlap = BookOverlap.toPx(),
-                faceHeight = FaceHeight.toPx(),
+                faceHeight = shelfFaceHeight(showTitle).toPx(),
                 shadowDepth = ShadowDepth.toPx(),
                 backInset = BackInset.toPx(),
                 innerPad = InnerPad.toPx(),
+                hasBook = false,
             )
         }
     }
@@ -240,6 +279,7 @@ internal fun DrawScope.drawShelfBoard(
     shadowDepth: Float,
     backInset: Float,
     innerPad: Float,
+    hasBook: Boolean = true,
 ) {
     val topBack = coverBottom - overlap
     val topFront = topBack + topDepth
@@ -251,6 +291,23 @@ internal fun DrawScope.drawShelfBoard(
         val yFront = originY + topFront
         val yBottom = originY + faceBottom
         val tile = board?.let { ShaderBrush(ImageShader(it, TileMode.Repeated, TileMode.Repeated)) }
+
+        // The book's own shadow, thrown down and to the right across the panel.
+        if (hasBook) {
+            val corner = 3.dp.toPx()
+            val painter = softShadowPaint(7.dp.toPx(), 128)
+            drawIntoCanvas { canvas ->
+                canvas.nativeCanvas.drawRoundRect(
+                    originX + innerPad + 3.dp.toPx(),
+                    originY + 4.dp.toPx(),
+                    originX + cellW - innerPad + 5.dp.toPx(),
+                    originY + coverBottom + 6.dp.toPx(),
+                    corner,
+                    corner,
+                    painter,
+                )
+            }
+        }
 
         // The top face of the board, narrower where it meets the back panel.
         val topPath = Path().apply {
@@ -282,21 +339,23 @@ internal fun DrawScope.drawShelfBoard(
         )
 
         // The book's contact shadow, at the middle of the board.
-        val centreX = originX + cellW / 2f
-        val shadowWidth = (cellW - innerPad * 2) + 10.dp.toPx()
-        drawOval(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color.Black.copy(alpha = 0.78f),
-                    Color.Black.copy(alpha = 0.32f),
-                    Color.Transparent,
+        if (hasBook) {
+            val centreX = originX + cellW / 2f
+            val shadowWidth = (cellW - innerPad * 2) + 10.dp.toPx()
+            drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = 0.78f),
+                        Color.Black.copy(alpha = 0.32f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(centreX, originY + coverBottom + 1.dp.toPx()),
+                    radius = shadowWidth * 0.62f,
                 ),
-                center = Offset(centreX, originY + coverBottom + 1.dp.toPx()),
-                radius = shadowWidth * 0.62f,
-            ),
-            topLeft = Offset(centreX - shadowWidth / 2f, originY + coverBottom - 4.dp.toPx()),
-            size = Size(shadowWidth, topDepth * 0.95f),
-        )
+                topLeft = Offset(centreX - shadowWidth / 2f, originY + coverBottom - 4.dp.toPx()),
+                size = Size(shadowWidth, topDepth * 0.95f),
+            )
+        }
 
         // The front lip of the board.
         val faceTopLeft = Offset(x0, yFront)
@@ -341,15 +400,17 @@ internal fun DrawScope.drawShelfBoard(
 
         // The shadow the board drops onto the panel below.
         drawRect(
-            color = Color.Black.copy(alpha = 0.55f),
+            color = Color.Black.copy(alpha = 0.72f),
             topLeft = Offset(x0, yBottom),
-            size = Size(cellW, 1.2.dp.toPx()),
+            size = Size(cellW, 1.6.dp.toPx()),
         )
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.Black.copy(alpha = 0.62f),
-                    Color.Black.copy(alpha = 0.36f),
+                    Color.Black.copy(alpha = 0.76f),
+                    Color.Black.copy(alpha = 0.58f),
+                    Color.Black.copy(alpha = 0.34f),
+                    Color.Black.copy(alpha = 0.14f),
                     Color.Transparent,
                 ),
                 startY = yBottom,

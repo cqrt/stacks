@@ -205,4 +205,6 @@
     <string name="wood_walnut">Noz</string>
     <string name="wood_ash">Cinza negra</string>
     <string name="settings_wood_tone">Tom de madeira</string>
+    <string name="settings_covers_per_shelf">Capas por prateleira</string>
+    <string name="settings_shelf_titles">Títulos na estante</string>
 </resources>

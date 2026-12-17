@@ -205,4 +205,6 @@
     <string name="wood_walnut">Nussbaum</string>
     <string name="wood_ash">Schwarze Asche</string>
     <string name="settings_wood_tone">Holzton</string>
+    <string name="settings_covers_per_shelf">Abdeckungen pro Regal</string>
+    <string name="settings_shelf_titles">Titel im Regal</string>
 </resources>

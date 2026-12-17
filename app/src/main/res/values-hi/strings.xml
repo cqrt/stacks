@@ -205,4 +205,6 @@
     <string name="wood_walnut">अखरोट</string>
     <string name="wood_ash">काली राख</string>
     <string name="settings_wood_tone">लकड़ी का स्वर</string>
+    <string name="settings_covers_per_shelf">प्रति शेल्फ कवर</string>
+    <string name="settings_shelf_titles">शेल्फ पर शीर्षक</string>
 </resources>

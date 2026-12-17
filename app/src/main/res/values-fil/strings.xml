@@ -205,4 +205,6 @@
     <string name="wood_walnut">Walnut</string>
     <string name="wood_ash">Itim na abo</string>
     <string name="settings_wood_tone">Kahoy na tono</string>
+    <string name="settings_covers_per_shelf">Mga takip sa bawat istante</string>
+    <string name="settings_shelf_titles">Mga pamagat sa istante</string>
 </resources>

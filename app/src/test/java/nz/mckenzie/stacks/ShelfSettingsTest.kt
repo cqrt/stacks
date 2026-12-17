@@ -22,20 +22,19 @@ class ShelfSettingsTest {
     }
 
     @Test
-    fun `cover sizes map to a grid width and a decode width`() {
-        val small = CoverPreference.from(Settings(coverSize = "small", coverQuality = "full"))
-        assertEquals(6, small.columns)
-        assertEquals(300, small.decodeWidth)
-        assertFalse(small.thumbnail)
+    fun `covers per shelf set the cover decode width`() {
+        val three = CoverPreference.from(Settings(coversPerShelf = "3", coverQuality = "full"))
+        assertEquals(560, three.decodeWidth)
+        assertFalse(three.thumbnail)
 
-        val large = CoverPreference.from(Settings(coverSize = "large", coverQuality = "thumb"))
-        assertEquals(4, large.columns)
-        assertEquals(560, large.decodeWidth)
-        assertTrue(large.thumbnail)
+        val five = CoverPreference.from(Settings(coversPerShelf = "5", coverQuality = "thumb"))
+        assertEquals(400, five.decodeWidth)
+        assertTrue(five.thumbnail)
 
-        val medium = CoverPreference.from(Settings())
-        assertEquals(5, medium.columns)
-        assertEquals(420, medium.decodeWidth)
+        assertEquals(720, CoverPreference.from(Settings(coversPerShelf = "2")).decodeWidth)
+        assertEquals(5, nz.mckenzie.stacks.ui.coversPerShelf(Settings(coversPerShelf = "9")))
+        assertEquals(2, nz.mckenzie.stacks.ui.coversPerShelf(Settings(coversPerShelf = "1")))
+        assertEquals(3, nz.mckenzie.stacks.ui.coversPerShelf(Settings(coversPerShelf = "x")))
     }
 
     @Test
