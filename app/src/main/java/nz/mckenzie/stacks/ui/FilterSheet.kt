@@ -24,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import nz.mckenzie.stacks.R
 
 /** The one filter that isn't a group: what you've read. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,13 +46,13 @@ fun FilterSheet(
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
             Text(
-                text = "Filter",
+                text = stringResource(R.string.filter_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "Read",
+                text = stringResource(R.string.filter_read),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -60,7 +62,7 @@ fun FilterSheet(
                     FilterChip(
                         selected = draft.read == option,
                         onClick = { draft = draft.copy(read = option) },
-                        label = { Text(option.label) },
+                        label = { Text(option.label()) },
                         shape = RoundedCornerShape(999.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -76,12 +78,12 @@ fun FilterSheet(
                 TextButton(
                     onClick = { draft = ShelfFilters() },
                     enabled = !draft.isEmpty,
-                ) { Text("Clear") }
+                ) { Text(stringResource(R.string.filter_clear)) }
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = { onApply(draft) },
                     shape = RoundedCornerShape(999.dp),
-                ) { Text("Show books") }
+                ) { Text(stringResource(R.string.filter_show_books)) }
             }
         }
     }

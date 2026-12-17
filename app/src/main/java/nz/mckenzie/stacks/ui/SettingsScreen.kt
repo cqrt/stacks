@@ -1,6 +1,7 @@
 package nz.mckenzie.stacks.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +23,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -32,14 +38,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nz.mckenzie.stacks.BuildConfig
+import nz.mckenzie.stacks.LANGUAGES
+import nz.mckenzie.stacks.LANGUAGE_SYSTEM
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.ReadDirection
 import nz.mckenzie.stacks.data.Settings
-import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.ui.components.BackGlyph
+import nz.mckenzie.stacks.ui.components.ChevronGlyph
 import nz.mckenzie.stacks.ui.components.formatBytes
+import nz.mckenzie.stacks.ui.components.formatCount
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +62,7 @@ fun SettingsScreen(
     cachedBytes: Long,
     onBack: () -> Unit,
     onTheme: (String) -> Unit,
+    onLanguage: (String) -> Unit,
     onDirection: (ReadDirection) -> Unit,
     onFontSize: (Float) -> Unit,
     onCoverSize: (String) -> Unit,
@@ -63,6 +76,7 @@ fun SettingsScreen(
     onDisconnect: () -> Unit,
 ) {
     var confirmDisconnect by remember { mutableStateOf(false) }
+    var languageOpen by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -78,13 +92,13 @@ fun SettingsScreen(
         ) {
             IconButton(onClick = onBack) { BackGlyph(MaterialTheme.colorScheme.onBackground) }
             Text(
-                text = "Settings",
+                text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
         }
 
-        SettingsCard("Server") {
+        SettingsCard(stringResource(R.string.settings_server)) {
             Text(
                 text = settings.libraryName.ifBlank { settings.libraryId },
                 style = MaterialTheme.typography.titleMedium,
@@ -98,7 +112,7 @@ fun SettingsScreen(
             )
             if (settings.username.isNotBlank()) {
                 Text(
-                    text = "Signed in as ${settings.username}",
+                    text = stringResource(R.string.settings_signed_in_as, settings.username),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -108,13 +122,13 @@ fun SettingsScreen(
                 onClick = { confirmDisconnect = true },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
-                Text("Sign out")
+                Text(stringResource(R.string.action_sign_out))
             }
         }
 
-        SettingsCard("Reading") {
+        SettingsCard(stringResource(R.string.settings_reading)) {
             Text(
-                text = "Page turn",
+                text = stringResource(R.string.settings_page_turn),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -124,17 +138,17 @@ fun SettingsScreen(
                     selected = settings.readDirection == ReadDirection.LeftToRight,
                     onClick = { onDirection(ReadDirection.LeftToRight) },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                ) { Text("Left to right") }
+                ) { Text(stringResource(R.string.settings_left_to_right)) }
                 SegmentedButton(
                     selected = settings.readDirection == ReadDirection.RightToLeft,
                     onClick = { onDirection(ReadDirection.RightToLeft) },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                ) { Text("Right to left") }
+                ) { Text(stringResource(R.string.settings_right_to_left)) }
             }
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Text size for books",
+                    text = stringResource(R.string.settings_text_size),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -153,9 +167,13 @@ fun SettingsScreen(
             )
         }
 
-        SettingsCard("Appearance") {
+        SettingsCard(stringResource(R.string.settings_appearance)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("dark" to "Dark", "light" to "Light", "system" to "System").forEachIndexed { index, (key, label) ->
+                listOf(
+                    "dark" to stringResource(R.string.theme_dark),
+                    "light" to stringResource(R.string.theme_light),
+                    "system" to stringResource(R.string.theme_system),
+                ).forEachIndexed { index, (key, label) ->
                     SegmentedButton(
                         selected = settings.theme == key,
                         onClick = { onTheme(key) },
@@ -163,17 +181,22 @@ fun SettingsScreen(
                     ) { Text(label) }
                 }
             }
+            Spacer(Modifier.height(18.dp))
+            LanguageRow(settings.language) { languageOpen = true }
         }
 
-        SettingsCard("Shelf") {
+        SettingsCard(stringResource(R.string.settings_shelf)) {
             Text(
-                text = "Layout",
+                text = stringResource(R.string.settings_layout),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("grid" to "Grid", "list" to "List").forEachIndexed { index, (key, label) ->
+                listOf(
+                    "grid" to stringResource(R.string.layout_grid),
+                    "list" to stringResource(R.string.layout_list),
+                ).forEachIndexed { index, (key, label) ->
                     SegmentedButton(
                         selected = settings.shelfLayout == key,
                         onClick = { onShelfLayout(key) },
@@ -183,13 +206,17 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "List thumbnails",
+                text = stringResource(R.string.settings_list_thumbnails),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("small" to "Small", "medium" to "Medium", "large" to "Large").forEachIndexed { index, (key, label) ->
+                listOf(
+                    "small" to stringResource(R.string.size_small),
+                    "medium" to stringResource(R.string.size_medium),
+                    "large" to stringResource(R.string.size_large),
+                ).forEachIndexed { index, (key, label) ->
                     SegmentedButton(
                         selected = settings.listCoverSize == key,
                         onClick = { onListCoverSize(key) },
@@ -199,13 +226,16 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "Tap a cover",
+                text = stringResource(R.string.settings_tap_cover),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("details" to "Details", "read" to "Read").forEachIndexed { index, (key, label) ->
+                listOf(
+                    "details" to stringResource(R.string.action_details),
+                    "read" to stringResource(R.string.action_read),
+                ).forEachIndexed { index, (key, label) ->
                     SegmentedButton(
                         selected = settings.tapAction == key,
                         onClick = { onTapAction(key) },
@@ -215,13 +245,16 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "Long press a cover",
+                text = stringResource(R.string.settings_long_press_cover),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("details" to "Details", "read" to "Read").forEachIndexed { index, (key, label) ->
+                listOf(
+                    "details" to stringResource(R.string.action_details),
+                    "read" to stringResource(R.string.action_read),
+                ).forEachIndexed { index, (key, label) ->
                     SegmentedButton(
                         selected = settings.longPressAction == key,
                         onClick = { onLongPressAction(key) },
@@ -232,7 +265,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Read marks on covers",
+                    text = stringResource(R.string.settings_read_marks),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -244,13 +277,17 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "Cover size",
+                text = stringResource(R.string.settings_cover_size),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("small" to "Small", "medium" to "Medium", "large" to "Large").forEachIndexed { index, (key, label) ->
+                listOf(
+                    "small" to stringResource(R.string.size_small),
+                    "medium" to stringResource(R.string.size_medium),
+                    "large" to stringResource(R.string.size_large),
+                ).forEachIndexed { index, (key, label) ->
                     SegmentedButton(
                         selected = settings.coverSize == key,
                         onClick = { onCoverSize(key) },
@@ -260,13 +297,16 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "Cover quality",
+                text = stringResource(R.string.settings_cover_quality),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("thumb" to "Thumbnail", "full" to "Full").forEachIndexed { index, (key, label) ->
+                listOf(
+                    "thumb" to stringResource(R.string.quality_thumbnail),
+                    "full" to stringResource(R.string.quality_full),
+                ).forEachIndexed { index, (key, label) ->
                     SegmentedButton(
                         selected = settings.coverQuality == key,
                         onClick = { onCoverQuality(key) },
@@ -275,25 +315,30 @@ fun SettingsScreen(
                 }
             }
             Text(
-                text = "Thumbnail loads a small image. Full loads the cover Calibre shows for the book.",
+                text = stringResource(R.string.settings_quality_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
 
-        SettingsCard("Storage") {
+        SettingsCard(stringResource(R.string.settings_storage)) {
             Text(
                 text = if (cachedCount == 0) {
-                    "No cached books."
+                    stringResource(R.string.storage_none)
                 } else {
-                    "$cachedCount cached ${if (cachedCount == 1) "book" else "books"} · ${formatBytes(cachedBytes)}"
+                    pluralStringResource(
+                        R.plurals.storage_cached,
+                        cachedCount,
+                        formatCount(cachedCount),
+                        formatBytes(cachedBytes),
+                    )
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Books you've read but not kept are cleared from the phone here. Keeping a book is up to you.",
+                text = stringResource(R.string.storage_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
@@ -304,29 +349,40 @@ fun SettingsScreen(
                 enabled = cachedCount > 0,
                 shape = RoundedCornerShape(999.dp),
             ) {
-                Text("Clear cache")
+                Text(stringResource(R.string.storage_clear))
             }
         }
 
-        SettingsCard("About") {
+        SettingsCard(stringResource(R.string.settings_about)) {
             Text(
-                text = "Stacks ${BuildConfig.VERSION_NAME}",
+                text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Reads from the Calibre Content server.",
+                text = stringResource(R.string.about_line),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 
+    if (languageOpen) {
+        LanguageDialog(
+            selected = settings.language,
+            onDismiss = { languageOpen = false },
+            onPick = { tag ->
+                languageOpen = false
+                onLanguage(tag)
+            },
+        )
+    }
+
     if (confirmDisconnect) {
         AlertDialog(
             onDismissRequest = { confirmDisconnect = false },
-            title = { Text("Sign out?") },
-            text = { Text("Your downloads stay on the phone. You'll need the address and password again to sign back in.") },
+            title = { Text(stringResource(R.string.sign_out_title)) },
+            text = { Text(stringResource(R.string.sign_out_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -334,12 +390,110 @@ fun SettingsScreen(
                         onDisconnect()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("Sign out") }
+                ) { Text(stringResource(R.string.action_sign_out)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDisconnect = false }) { Text("Keep me signed in") }
+                TextButton(onClick = { confirmDisconnect = false }) {
+                    Text(stringResource(R.string.sign_out_keep))
+                }
             },
         )
+    }
+}
+
+@Composable
+private fun LanguageRow(language: String, onClick: () -> Unit) {
+    val current = LANGUAGES.firstOrNull { it.tag == language }?.endonym
+        ?: stringResource(R.string.language_system)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.settings_language),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = current,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(4.dp))
+        ChevronGlyph(MaterialTheme.colorScheme.onSurfaceVariant, pointsLeft = false, size = 18.dp)
+    }
+}
+
+@Composable
+private fun LanguageDialog(
+    selected: String,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_language)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 440.dp)) {
+                item(key = LANGUAGE_SYSTEM) {
+                    LanguageChoice(
+                        title = stringResource(R.string.language_system),
+                        subtitle = null,
+                        selected = selected == LANGUAGE_SYSTEM,
+                        onClick = { onPick(LANGUAGE_SYSTEM) },
+                    )
+                }
+                items(LANGUAGES, key = { it.tag }) { option ->
+                    LanguageChoice(
+                        title = option.endonym,
+                        subtitle = option.english,
+                        selected = selected == option.tag,
+                        onClick = { onPick(option.tag) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun LanguageChoice(
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Column(Modifier.padding(start = 4.dp, top = 6.dp, bottom = 6.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
@@ -363,9 +517,3 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
         content()
     }
 }
-
-/** Kept so a position can seed the settings preview in a later version. */
-internal fun StoredPosition.summary(): String =
-    if (pages > 0) "Page ${page + 1} of $pages" else "${(percent * 100).toInt()}%"
-
-

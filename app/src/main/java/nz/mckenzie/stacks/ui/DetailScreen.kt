@@ -26,8 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.DownloadRecord
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
@@ -156,14 +158,22 @@ fun DetailScreen(
                     onClick = onRead,
                     shape = RoundedCornerShape(999.dp),
                 ) {
-                    Text(if (position != null && position.percent > 0.004f) "Continue" else "Read")
+                    Text(
+                        stringResource(
+                            if (position != null && position.percent > 0.004f) {
+                                R.string.detail_continue
+                            } else {
+                                R.string.action_read
+                            },
+                        ),
+                    )
                 }
                 if (download?.saved == true) {
                     OutlinedButton(
                         onClick = onRemove,
                         shape = RoundedCornerShape(999.dp),
                     ) {
-                        Text("Remove download")
+                        Text(stringResource(R.string.detail_remove_download))
                     }
                 } else {
                     OutlinedButton(
@@ -172,7 +182,7 @@ fun DetailScreen(
                         shape = RoundedCornerShape(999.dp),
                     ) {
                         Text(
-                            if (saving) "Saving…" else "Keep offline",
+                            stringResource(if (saving) R.string.detail_saving else R.string.detail_keep_offline),
                         )
                     }
                 }
@@ -198,7 +208,7 @@ fun DetailScreen(
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = if (position.pages > 0) {
-                            "Page ${position.page + 1} of ${position.pages}"
+                            stringResource(R.string.page_of, position.page + 1, position.pages)
                         } else {
                             formatPercent(position.percent)
                         },
@@ -209,15 +219,15 @@ fun DetailScreen(
             }
 
             Spacer(Modifier.height(26.dp))
-            DetailRow("Format", book.formats.joinToString(", ") { it.uppercase() })
-            book.pageCount?.let { DetailRow("Pages", it.toString()) }
-            book.sizeBytes?.let { DetailRow("Size", formatBytes(it)) }
-            book.addedAt?.let { raw -> shortDate(raw)?.let { DetailRow("Added", it) } }
+            DetailRow(stringResource(R.string.detail_format), book.formats.joinToString(", ") { it.uppercase() })
+            book.pageCount?.let { DetailRow(stringResource(R.string.detail_pages), it.toString()) }
+            book.sizeBytes?.let { DetailRow(stringResource(R.string.detail_size), formatBytes(it)) }
+            book.addedAt?.let { raw -> shortDate(raw, currentLocale())?.let { DetailRow(stringResource(R.string.detail_added), it) } }
 
             book.summary?.takeIf { it.isNotBlank() }?.let { html ->
                 Spacer(Modifier.height(26.dp))
                 Text(
-                    text = "About",
+                    text = stringResource(R.string.detail_about),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -256,9 +266,9 @@ private fun DetailRow(label: String, value: String) {
     }
 }
 
-private fun shortDate(iso: String): String? = runCatching {
+private fun shortDate(iso: String, locale: java.util.Locale): String? = runCatching {
     val parsed = OffsetDateTime.parse(iso)
-    parsed.format(DateTimeFormatter.ofPattern("d MMM yyyy"))
+    parsed.format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
 }.getOrNull()
 
 private fun plainText(html: String): String =

@@ -22,8 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.DownloadRecord
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.key
@@ -32,6 +35,7 @@ import nz.mckenzie.stacks.ui.components.BookCover
 import nz.mckenzie.stacks.ui.components.SettingsButton
 import nz.mckenzie.stacks.ui.components.TrashGlyph
 import nz.mckenzie.stacks.ui.components.formatBytes
+import nz.mckenzie.stacks.ui.components.formatCount
 import nz.mckenzie.stacks.ui.components.formatPercent
 
 @Composable
@@ -49,7 +53,7 @@ fun ReadingScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Reading",
+                text = stringResource(R.string.tab_reading),
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f),
@@ -57,15 +61,19 @@ fun ReadingScreen(
             SettingsButton(onClick = onSettings)
         }
         Text(
-            text = if (positions.isEmpty()) "Books you start show up here." else "Pick up where you left off.",
+            text = if (positions.isEmpty()) {
+                stringResource(R.string.reading_sub_empty)
+            } else {
+                stringResource(R.string.reading_sub)
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 12.dp),
         )
         if (positions.isEmpty()) {
             EmptyShelf(
-                title = "Nothing open yet.",
-                body = "Open a comic from the shelf and it will wait for you here.",
+                title = stringResource(R.string.reading_empty_title),
+                body = stringResource(R.string.reading_empty_body),
             )
         } else {
             LazyColumn(
@@ -108,7 +116,7 @@ private fun ReadingRow(position: StoredPosition, images: Images, onClick: () -> 
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = position.title.ifBlank { "Untitled" },
+                text = position.title.ifBlank { stringResource(R.string.untitled) },
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
@@ -141,7 +149,12 @@ private fun ReadingRow(position: StoredPosition, images: Images, onClick: () -> 
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (position.pages > 0) {
-                    "Page ${position.page + 1} of ${position.pages} · ${formatPercent(position.percent)}"
+                    stringResource(
+                        R.string.page_of_percent,
+                        position.page + 1,
+                        position.pages,
+                        formatPercent(position.percent),
+                    )
                 } else {
                     formatPercent(position.percent)
                 },
@@ -168,7 +181,7 @@ fun SavedScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Saved",
+                text = stringResource(R.string.tab_saved),
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f),
@@ -176,16 +189,19 @@ fun SavedScreen(
             SettingsButton(onClick = onSettings)
         }
         Text(
-            text = if (downloads.isEmpty()) "Keep books on the phone for reading with no signal." else
-                "${downloads.size} kept for offline reading.",
+            text = if (downloads.isEmpty()) {
+                stringResource(R.string.saved_sub_empty)
+            } else {
+                pluralStringResource(R.plurals.saved_kept, downloads.size, formatCount(downloads.size))
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 12.dp),
         )
         if (downloads.isEmpty()) {
             EmptyShelf(
-                title = "Nothing kept yet.",
-                body = "Open a book and tap Keep offline. It stays put until you remove it.",
+                title = stringResource(R.string.saved_empty_title),
+                body = stringResource(R.string.saved_empty_body),
             )
         } else {
             LazyColumn(
@@ -233,7 +249,7 @@ private fun SavedRow(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = record.title.ifBlank { "Untitled" },
+                text = record.title.ifBlank { stringResource(R.string.untitled) },
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,

@@ -15,6 +15,7 @@ You point it at the Content server on your computer, and your shelf appears as a
 - **Read comics.** Page by page, pinch to zoom, a slider when you want to jump. Tap the right side to go on, the left to go back, the middle for the controls.
 - **Keep books on the phone.** One tap downloads a book and keeps it in the Saved tab, for when there's no signal.
 - **Remember your place.** Stacks saves where you are, and writes it back to the server, so Calibre knows how far through a book you are.
+- **Your language.** Leave it on the phone's language, or pick one of thirty in the settings. Right-to-left languages flip the whole layout.
 
 ## Getting it onto your phone
 

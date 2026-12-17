@@ -29,9 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
@@ -44,7 +46,6 @@ import nz.mckenzie.stacks.ui.components.FilterButton
 import nz.mckenzie.stacks.ui.components.SettingsButton
 import nz.mckenzie.stacks.ui.components.bookFacts
 import nz.mckenzie.stacks.ui.components.bookFooter
-import nz.mckenzie.stacks.ui.components.formatCount
 
 /** One group — a series, an author, a publisher or a tag — and the books in it. */
 @Composable
@@ -69,7 +70,6 @@ fun GroupScreen(
     onOpenDetails: (Book) -> Unit,
 ) {
     val books = if (state.name == entry.name && state.mode == mode) state.books else emptyList()
-    val noun = if (mode == ShelfMode.Series) "issue" else "book"
     var filterOpen by remember { mutableStateOf(false) }
     val shown = books.filter { book ->
         if (filters.read == ReadFilter.All) return@filter true
@@ -97,7 +97,7 @@ fun GroupScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (entry.count == 1) "1 $noun" else "${formatCount(entry.count)} ${noun}s",
+                    text = groupCount(mode, entry.count),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -128,7 +128,7 @@ fun GroupScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                TextButton(onClick = onBack) { Text("Back") }
+                TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
             }
 
             shown.isEmpty() -> Column(
@@ -140,9 +140,11 @@ fun GroupScreen(
             ) {
                 Text(
                     text = when {
-                        filters.read == ReadFilter.Unread && books.isNotEmpty() -> "Nothing unread."
-                        filters.read == ReadFilter.Finished && books.isNotEmpty() -> "Nothing finished yet."
-                        else -> "Nothing in here."
+                        filters.read == ReadFilter.Unread && books.isNotEmpty() ->
+                            stringResource(R.string.empty_unread_title)
+                        filters.read == ReadFilter.Finished && books.isNotEmpty() ->
+                            stringResource(R.string.empty_finished_title)
+                        else -> stringResource(R.string.group_empty_title)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -150,9 +152,9 @@ fun GroupScreen(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = if (books.isEmpty()) {
-                        "Calibre listed this ${mode.label.lowercase()} but no books point at it."
+                        stringResource(R.string.group_empty_body)
                     } else {
-                        "Try the filter again with All."
+                        stringResource(R.string.group_empty_filter)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -164,18 +166,6 @@ fun GroupScreen(
                     { book -> if (longReads) onOpenBook(book) else onOpenDetails(book) }
                 }
                 val tap: (Book) -> Unit = { book -> if (tapReads) onOpenBook(book) else onOpenDetails(book) }
-                val label: (Book) -> String? = { book ->
-                    val position = when (mode) {
-                        ShelfMode.Series -> book.seriesIndex?.let { index ->
-                            if (index % 1.0 == 0.0) "Book ${index.toInt()}" else "Book $index"
-                        }
-
-                        else -> book.seriesLine
-                    }
-                    listOfNotNull(position, bookFacts(book))
-                        .joinToString(" · ")
-                        .takeIf { it.isNotBlank() }
-                }
                 if (layout == ShelfLayout.List) {
                     LazyColumn(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp),
@@ -187,7 +177,7 @@ fun GroupScreen(
                                 book = book,
                                 images = images,
                                 progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
-                                label = label(book),
+                                label = groupLabel(mode, book),
                                 footer = bookFooter(book),
                                 coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
                                 decodeWidth = listThumb.decodeWidth,
@@ -211,7 +201,7 @@ fun GroupScreen(
                                 book = book,
                                 images = images,
                                 progress = positions[positionKey(serverKey, book.id, book.primaryFormat.orEmpty())],
-                                label = label(book),
+                                label = groupLabel(mode, book),
                                 coverPath = if (cover.thumbnail) book.thumbnailPath else book.coverPath ?: book.thumbnailPath,
                                 decodeWidth = cover.decodeWidth,
                                 showReadMark = readMarks,
@@ -237,5 +227,17 @@ fun GroupScreen(
             },
         )
     }
+}
+
+/** "Book 12 · CBZ · 268 KB · 3 pages" on a series page, the series line elsewhere. */
+@Composable
+private fun groupLabel(mode: ShelfMode, book: Book): String? {
+    val position = when (mode) {
+        ShelfMode.Series -> book.seriesIndex?.let { bookPositionLabel(it) }
+        else -> book.seriesLine
+    }
+    return listOfNotNull(position, bookFacts(book))
+        .joinToString(" · ")
+        .takeIf { it.isNotBlank() }
 }
 

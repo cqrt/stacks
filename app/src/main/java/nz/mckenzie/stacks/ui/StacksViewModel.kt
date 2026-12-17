@@ -1,6 +1,7 @@
 package nz.mckenzie.stacks.ui
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nz.mckenzie.stacks.R
+import nz.mckenzie.stacks.Words
 import nz.mckenzie.stacks.data.DownloadRecord
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.Ledger
@@ -35,12 +38,12 @@ import java.io.File
 
 enum class Tab { Shelf, Reading, Saved }
 
-enum class ShelfMode(val label: String, val categoryHex: String?, val bookSort: String) {
-    Books("Books", null, "title"),
-    Series("Series", "736572696573", "series_index"),
-    Authors("Authors", "617574686f7273", "title"),
-    Publishers("Publishers", "7075626c6973686572", "title"),
-    Tags("Tags", "74616773", "title");
+enum class ShelfMode(@StringRes val labelRes: Int, val categoryHex: String?, val bookSort: String) {
+    Books(R.string.mode_books, null, "title"),
+    Series(R.string.mode_series, "736572696573", "series_index"),
+    Authors(R.string.mode_authors, "617574686f7273", "title"),
+    Publishers(R.string.mode_publishers, "7075626c6973686572", "title"),
+    Tags(R.string.mode_tags, "74616773", "title");
 
     val isGroup: Boolean get() = categoryHex != null
 }
@@ -90,13 +93,14 @@ sealed interface ShelfSort {
     val ascending: Boolean
         get() = this == Title || this == Series || this == Author
 
-    val label: String
+    @get:StringRes
+    val labelRes: Int
         get() = when (this) {
-            Title -> "Title"
-            Series -> "Series"
-            Author -> "Author"
-            DateAdded -> "Added"
-            DatePublished -> "Published"
+            Title -> R.string.sort_title
+            Series -> R.string.sort_series
+            Author -> R.string.sort_author
+            DateAdded -> R.string.sort_added
+            DatePublished -> R.string.sort_published
         }
 
     companion object {
@@ -156,13 +160,15 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
     val settings: StateFlow<Settings> = settingsStore.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
 
+    private val words = Words(app.applicationContext) { settings.value.language }
+
     val ledgerState: StateFlow<LedgerState> = ledger.state
 
     private var client: CalibreClient? = null
     private var deviceId: String = "stacks"
     private var serverKey: String = ""
 
-    val images = Images(app.cacheDir) { client }
+    val images = Images(app.cacheDir, words) { client }
 
     // Connection -------------------------------------------------------------
 
@@ -254,7 +260,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
                 tab = Tab.Shelf
                 loadShelf(refresh = true)
             } catch (e: CalibreException) {
-                _connectionError.value = ConnectionError(e.message ?: "That didn't work.")
+                _connectionError.value = ConnectionError(e.localized(words))
             } finally {
                 _connecting.value = false
             }
@@ -347,7 +353,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
                 _groupList.value = GroupListState(
                     mode = mode,
                     loading = false,
-                    error = e.message ?: "That list couldn't load.",
+                    error = e.localized(words),
                 )
             }
         }
@@ -371,7 +377,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CalibreException) {
                 _groupBooks.value = _groupBooks.value.copy(
                     loading = false,
-                    error = e.message ?: "That list couldn't load.",
+                    error = e.localized(words),
                 )
             }
         }
@@ -448,7 +454,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
                 loading = false,
                 loadingMore = false,
                 refreshing = false,
-                error = e.message ?: "The shelf couldn't load.",
+                error = e.localized(words),
             )
         }
     }
@@ -464,7 +470,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
     fun openBook(book: Book) {
         val format = book.primaryFormat
         if (format == null) {
-            reader = ReaderState.Failed(book, "This book has no file Stacks can open.")
+            reader = ReaderState.Failed(book, words(R.string.err_no_format))
             return
         }
         reader = ReaderState.Preparing(book, 0f)
@@ -480,11 +486,12 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
                 val position = resolvePosition(book, format)
                 reader = when (format) {
                     "epub" -> ReaderState.EpubReady(book, format, file, position)
-                    "pdf" -> ReaderState.Failed(book, "PDFs aren't supported yet.")
+                    "pdf" -> ReaderState.Failed(book, words(R.string.err_pdf))
                     else -> ReaderState.ComicReady(book, format, file, position)
                 }
             } catch (e: Exception) {
-                reader = ReaderState.Failed(book, e.message ?: "The book couldn't be opened.")
+                val text = if (e is CalibreException) e.localized(words) else e.message ?: words(R.string.err_open_failed)
+                reader = ReaderState.Failed(book, text)
             }
         }
     }
@@ -574,7 +581,7 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
         pages: Int,
     ): Book = Book(
         id = id,
-        title = title.ifBlank { "Untitled" },
+        title = title.ifBlank { words(R.string.untitled) },
         authors = if (author.isBlank()) emptyList() else author.split(", "),
         series = null,
         seriesIndex = null,
@@ -616,14 +623,20 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun ensureFile(book: Book, format: String, onProgress: (Float) -> Unit): File {
         val target = ledger.fileFor(book.id, format)
         if (target.exists() && target.length() > 0) return target
-        val caller = client ?: throw CalibreException("You're not connected to a server.")
+        val caller = client ?: throw CalibreException(
+            "You're not connected to a server.",
+            resId = R.string.err_not_connected,
+        )
         val response = caller.open("/get/$format/${book.id}/${settings.value.libraryId}")
         response.use { r ->
             val total = r.body?.contentLength() ?: -1L
             withContext(Dispatchers.IO) {
                 target.parentFile?.mkdirs()
                 val temp = File(target.parentFile, "${target.name}.part")
-                (r.body?.byteStream() ?: throw CalibreException("The server sent no file.")).use { input ->
+                (r.body?.byteStream() ?: throw CalibreException(
+                    "The server sent no file.",
+                    resId = R.string.err_no_file,
+                )).use { input ->
                     temp.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         var written = 0L
@@ -744,6 +757,10 @@ class StacksViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setTheme(theme: String) {
         viewModelScope.launch { settingsStore.updateTheme(theme) }
+    }
+
+    fun setLanguage(language: String) {
+        viewModelScope.launch { settingsStore.updateLanguage(language) }
     }
 
     fun setReadDirection(direction: ReadDirection) {

@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import nz.mckenzie.stacks.R
 
 
 @Composable
@@ -63,7 +65,7 @@ fun ConnectScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "Stacks",
+            text = stringResource(R.string.app_name),
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.SemiBold,
             fontSize = 44.sp,
@@ -72,7 +74,7 @@ fun ConnectScreen(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Your Calibre library, on the phone.",
+            text = stringResource(R.string.connect_tagline),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -81,7 +83,7 @@ fun ConnectScreen(
         OutlinedTextField(
             value = server,
             onValueChange = { server = it },
-            label = { Text("Server address") },
+            label = { Text(stringResource(R.string.connect_server)) },
             placeholder = { Text("192.168.1.20:8080") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
@@ -91,7 +93,7 @@ fun ConnectScreen(
         OutlinedTextField(
             value = user,
             onValueChange = { user = it },
-            label = { Text("Username") },
+            label = { Text(stringResource(R.string.connect_username)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
@@ -100,7 +102,7 @@ fun ConnectScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.connect_password)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
@@ -144,14 +146,13 @@ fun ConnectScreen(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
-                    Text("Connect", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.connect_button), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "Turn on the Content server in Calibre: Connect/share, then Start Content server. " +
-                "The address shows there, usually ending in :8080.",
+            text = stringResource(R.string.connect_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

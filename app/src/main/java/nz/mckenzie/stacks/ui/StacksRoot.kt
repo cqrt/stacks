@@ -32,12 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.LedgerState
 import nz.mckenzie.stacks.data.Settings
 import nz.mckenzie.stacks.data.positionKey
@@ -76,22 +78,24 @@ fun StacksRoot(vm: StacksViewModel) {
         }
     }
 
-    StacksTheme(choice = themeChoice) {
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                when {
-                    !vm.started -> Splash()
-                    !settings.hasServer -> ConnectScreen(
-                        busy = connecting,
-                        error = error?.message,
-                        onConnect = vm::connect,
-                    )
-                    else -> Main(vm, settings, shelf, groupList, groupBooks, ledger)
+    LocalizedContent(settings.language) {
+        StacksTheme(choice = themeChoice) {
+            Surface(
+                color = MaterialTheme.colorScheme.background,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    when {
+                        !vm.started -> Splash()
+                        !settings.hasServer -> ConnectScreen(
+                            busy = connecting,
+                            error = error?.message,
+                            onConnect = vm::connect,
+                        )
+                        else -> Main(vm, settings, shelf, groupList, groupBooks, ledger)
+                    }
+                    vm.reader?.let { ReaderOverlay(vm, it) }
                 }
-                vm.reader?.let { ReaderOverlay(vm, it) }
             }
         }
     }
@@ -102,7 +106,7 @@ private fun Splash() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "Stacks",
+                text = stringResource(R.string.app_name),
                 fontFamily = FontFamily.Serif,
                 fontSize = 34.sp,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -151,6 +155,7 @@ private fun Main(
                     cachedBytes = ledger.downloads.values.filter { !it.saved }.sumOf { it.bytes },
                     onBack = vm::closeTop,
                     onTheme = vm::setTheme,
+                    onLanguage = vm::setLanguage,
                     onDirection = vm::setReadDirection,
                     onFontSize = vm::setFontSize,
                     onCoverSize = vm::setCoverSize,
@@ -273,21 +278,21 @@ private fun BottomBar(tab: Tab, onTab: (Tab) -> Unit) {
             selected = tab == Tab.Shelf,
             onClick = { onTab(Tab.Shelf) },
             icon = { ShelfGlyph(navTint(tab == Tab.Shelf)) },
-            label = { Text("Shelf") },
+            label = { Text(stringResource(R.string.tab_shelf)) },
             colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
         )
         NavigationBarItem(
             selected = tab == Tab.Reading,
             onClick = { onTab(Tab.Reading) },
             icon = { ReadingGlyph(navTint(tab == Tab.Reading)) },
-            label = { Text("Reading") },
+            label = { Text(stringResource(R.string.tab_reading)) },
             colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
         )
         NavigationBarItem(
             selected = tab == Tab.Saved,
             onClick = { onTab(Tab.Saved) },
             icon = { SavedGlyph(navTint(tab == Tab.Saved)) },
-            label = { Text("Saved") },
+            label = { Text(stringResource(R.string.tab_saved)) },
             colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
         )
     }
@@ -339,7 +344,11 @@ private fun PreparingReader(vm: StacksViewModel, state: ReaderState.Preparing) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = if (state.progress > 0f) "Fetching the book · ${(state.progress * 100).toInt()}%" else "Fetching the book",
+            text = if (state.progress > 0f) {
+                stringResource(R.string.fetching_book_progress, (state.progress * 100).toInt())
+            } else {
+                stringResource(R.string.fetching_book)
+            },
             color = Color.White.copy(alpha = 0.6f),
             fontSize = 12.sp,
         )
@@ -352,7 +361,7 @@ private fun PreparingReader(vm: StacksViewModel, state: ReaderState.Preparing) {
         )
         Spacer(Modifier.height(20.dp))
         TextButton(onClick = vm::closeReader) {
-            Text("Cancel", color = Color.White.copy(alpha = 0.7f))
+            Text(stringResource(R.string.action_cancel), color = Color.White.copy(alpha = 0.7f))
         }
     }
 }

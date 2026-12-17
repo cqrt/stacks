@@ -30,6 +30,7 @@ data class Settings(
     val libraryId: String = "",
     val libraryName: String = "",
     val theme: String = "dark",
+    val language: String = "system",
     val readDirection: ReadDirection = ReadDirection.LeftToRight,
     val fontSize: Float = 18f,
     val deviceId: String = "",
@@ -57,6 +58,7 @@ class SettingsStore(private val context: Context) {
         val libraryId = stringPreferencesKey("library_id")
         val libraryName = stringPreferencesKey("library_name")
         val theme = stringPreferencesKey("theme")
+        val language = stringPreferencesKey("language")
         val direction = stringPreferencesKey("read_direction")
         val fontSize = stringPreferencesKey("font_size")
         val deviceId = stringPreferencesKey("device_id")
@@ -77,6 +79,7 @@ class SettingsStore(private val context: Context) {
             libraryId = prefs[Keys.libraryId].orEmpty(),
             libraryName = prefs[Keys.libraryName].orEmpty(),
             theme = prefs[Keys.theme] ?: "dark",
+            language = prefs[Keys.language] ?: "system",
             readDirection = when (prefs[Keys.direction]) {
                 "rtl" -> ReadDirection.RightToLeft
                 else -> ReadDirection.LeftToRight
@@ -123,6 +126,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun updateTheme(theme: String) {
         context.settingsData.edit { it[Keys.theme] = theme }
+    }
+
+    suspend fun updateLanguage(language: String) {
+        context.settingsData.edit { it[Keys.language] = language }
     }
 
     suspend fun updateDirection(direction: ReadDirection) {

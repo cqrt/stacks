@@ -6,6 +6,8 @@ import android.util.Log
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nz.mckenzie.stacks.R
+import nz.mckenzie.stacks.Words
 import nz.mckenzie.stacks.data.calibre.CalibreClient
 import nz.mckenzie.stacks.data.comic.ComicArchive
 import java.io.File
@@ -28,6 +30,7 @@ sealed interface PageLoad {
  */
 class Images(
     cacheDir: File?,
+    private val words: Words,
     private val clientProvider: () -> CalibreClient?,
 ) {
     private val budget: Int = run {
@@ -79,7 +82,7 @@ class Images(
 
     suspend fun page(archive: ComicArchive, index: Int, targetWidth: Int): PageLoad {
         if (index !in archive.pages.indices) {
-            return PageLoad.Failed("That page isn't in this file.")
+            return PageLoad.Failed(words(R.string.err_page_missing))
         }
         val name = archive.pages[index]
         val key = "page:${archive.file.absolutePath}:$index:$targetWidth"
@@ -91,12 +94,12 @@ class Images(
                     bytes,
                     targetWidth,
                     alpha = name.endsWith(".png", true) || name.endsWith(".webp", true),
-                ) ?: return@withContext PageLoad.Failed("This page is in a format Stacks can't show.")
+                ) ?: return@withContext PageLoad.Failed(words(R.string.err_page_format))
                 cache.put(key, bitmap)
                 PageLoad.Ready(bitmap)
             } catch (e: Exception) {
                 Log.w("Stacks", "page $name failed", e)
-                PageLoad.Failed(e.message ?: "This page couldn't be read.")
+                PageLoad.Failed(e.message ?: words(R.string.err_page_read))
             }
         }
     }

@@ -65,6 +65,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.PageLoad
 import nz.mckenzie.stacks.data.ReadDirection
 import nz.mckenzie.stacks.data.calibre.Book
@@ -104,7 +106,7 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
     LaunchedEffect(state.file) {
         runCatching { withContext(Dispatchers.IO) { ComicArchive.open(state.file) } }
             .onSuccess { archive = it }
-            .onFailure { failure = it.message ?: "The comic couldn't be opened." }
+            .onFailure { failure = it.message ?: context.getString(R.string.comic_open_failed) }
     }
     DisposableEffect(archive) {
         val opened = archive
@@ -206,7 +208,7 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
                                 DropdownMenu(expanded = chromeMenu, onDismissRequest = { chromeMenu = false }) {
                                     vm.nextIssue?.let { next ->
                                         DropdownMenuItem(
-                                            text = { Text("Next issue") },
+                                            text = { Text(stringResource(R.string.reader_next_issue)) },
                                             onClick = {
                                                 chromeMenu = false
                                                 vm.openNextIssue()
@@ -214,7 +216,13 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
                                         )
                                     }
                                     DropdownMenuItem(
-                                        text = { Text(if (rtl) "Read left to right" else "Read right to left") },
+                                        text = {
+                                            Text(
+                                                stringResource(
+                                                    if (rtl) R.string.reader_switch_ltr else R.string.reader_switch_rtl,
+                                                ),
+                                            )
+                                        },
                                         onClick = {
                                             chromeMenu = false
                                             rtl = !rtl
@@ -222,7 +230,7 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
                                         },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Back to the first page") },
+                                        text = { Text(stringResource(R.string.reader_first_page)) },
                                         onClick = {
                                             chromeMenu = false
                                             scope.launch { pagerState.scrollToPage(0) }
@@ -268,7 +276,7 @@ fun ComicReaderScreen(vm: StacksViewModel, state: ReaderState.ComicReady) {
                                 ) { ChevronGlyph(Color.White, pointsLeft = false) }
                             }
                             Text(
-                                text = "${pagerState.currentPage + 1} / $count",
+                                text = stringResource(R.string.reader_page_counter, pagerState.currentPage + 1, count),
                                 color = Color.White.copy(alpha = 0.75f),
                                 fontSize = 12.sp,
                                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -417,7 +425,7 @@ internal fun ReaderMessage(title: String, message: String, onClose: () -> Unit) 
         Spacer(Modifier.height(10.dp))
         Text(message, color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp)
         Spacer(Modifier.height(20.dp))
-        androidx.compose.material3.Button(onClick = onClose) { Text("Back to the shelf") }
+        androidx.compose.material3.Button(onClick = onClose) { Text(stringResource(R.string.reader_back_to_shelf)) }
     }
 }
 
@@ -445,7 +453,7 @@ private fun EndOfIssue(vm: StacksViewModel, book: Book, onClose: () -> Unit) {
                 .padding(18.dp),
         ) {
             Text(
-                text = "End of the issue",
+                text = stringResource(R.string.reader_end_title),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -459,13 +467,14 @@ private fun EndOfIssue(vm: StacksViewModel, book: Book, onClose: () -> Unit) {
             )
             book.series?.let { series ->
                 Spacer(Modifier.height(2.dp))
+                val indexText = book.seriesIndex?.let { index ->
+                    if (index % 1.0 == 0.0) index.toInt().toString() else index.toString()
+                }
                 Text(
-                    text = buildString {
-                        append(series)
-                        book.seriesIndex?.let { index ->
-                            append(" · Book ")
-                            append(if (index % 1.0 == 0.0) index.toInt().toString() else index.toString())
-                        }
+                    text = if (indexText != null) {
+                        stringResource(R.string.reader_end_book, series, indexText)
+                    } else {
+                        series
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -484,7 +493,7 @@ private fun EndOfIssue(vm: StacksViewModel, book: Book, onClose: () -> Unit) {
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Looking for the next issue…",
+                        text = stringResource(R.string.reader_looking_next),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -512,8 +521,9 @@ private fun EndOfIssue(vm: StacksViewModel, book: Book, onClose: () -> Unit) {
                             overflow = TextOverflow.Ellipsis,
                         )
                         next.seriesIndex?.let { index ->
+                            val text = if (index % 1.0 == 0.0) index.toInt().toString() else index.toString()
                             Text(
-                                text = "Book " + if (index % 1.0 == 0.0) index.toInt().toString() else index.toString(),
+                                text = stringResource(R.string.book_position, text),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -526,15 +536,13 @@ private fun EndOfIssue(vm: StacksViewModel, book: Book, onClose: () -> Unit) {
                             vm.openNextIssue()
                         },
                         shape = RoundedCornerShape(999.dp),
-                    ) { Text("Read next") }
+                    ) { Text(stringResource(R.string.reader_read_next)) }
                 }
 
                 else -> Text(
-                    text = if (book.series == null) {
-                        "This one isn't in a series."
-                    } else {
-                        "The next issue isn't on the shelf, or the server is out of reach."
-                    },
+                    text = stringResource(
+                        if (book.series == null) R.string.reader_not_in_series else R.string.reader_no_next,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -542,7 +550,7 @@ private fun EndOfIssue(vm: StacksViewModel, book: Book, onClose: () -> Unit) {
 
             Spacer(Modifier.height(10.dp))
             TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) {
-                Text("Not now")
+                Text(stringResource(R.string.reader_not_now))
             }
         }
     }

@@ -1,13 +1,15 @@
 package nz.mckenzie.stacks.ui
 
+import androidx.annotation.StringRes
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.Settings
 
 enum class ShelfLayout { Grid, List }
 
-enum class ReadFilter(val label: String) {
-    All("All"),
-    Unread("Unread"),
-    Finished("Finished"),
+enum class ReadFilter(@StringRes val labelRes: Int) {
+    All(R.string.read_all),
+    Unread(R.string.read_unread),
+    Finished(R.string.read_finished),
 }
 
 /** What the shelf is narrowed to, apart from the typed search and the group mode. */

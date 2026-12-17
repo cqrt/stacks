@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,6 +61,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.epub.EpubBook
 import nz.mckenzie.stacks.ui.ReaderState
@@ -104,7 +106,7 @@ fun EpubReaderScreen(vm: StacksViewModel, state: ReaderState.EpubReady) {
             book = opened
             chapter = chapter.coerceIn(0, opened.chapters.size - 1)
         }.onFailure {
-            failure = it.message ?: "That book couldn't be opened."
+            failure = it.message ?: context.getString(R.string.epub_open_failed)
         }
     }
 
@@ -306,21 +308,21 @@ fun EpubReaderScreen(vm: StacksViewModel, state: ReaderState.EpubReady) {
                                 }
                                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                     DropdownMenuItem(
-                                        text = { Text("Contents") },
+                                        text = { Text(stringResource(R.string.epub_contents)) },
                                         onClick = {
                                             menuOpen = false
                                             contentsOpen = true
                                         },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Smaller text") },
+                                        text = { Text(stringResource(R.string.epub_smaller_text)) },
                                         onClick = {
                                             fontSize = (fontSize - 1f).coerceAtLeast(13f)
                                             vm.setFontSize(fontSize)
                                         },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Larger text") },
+                                        text = { Text(stringResource(R.string.epub_larger_text)) },
                                         onClick = {
                                             fontSize = (fontSize + 1f).coerceAtMost(28f)
                                             vm.setFontSize(fontSize)
@@ -351,7 +353,12 @@ fun EpubReaderScreen(vm: StacksViewModel, state: ReaderState.EpubReady) {
                                 enabled = chapter > 0,
                             ) { ChevronGlyph(MaterialTheme.colorScheme.onBackground, pointsLeft = true) }
                             Text(
-                                text = "Chapter ${chapter + 1} of ${formatCount(total)} · ${formatPercent((chapter + ratio) / total)}",
+                                text = stringResource(
+                                    R.string.epub_chapter_of,
+                                    chapter + 1,
+                                    formatCount(total),
+                                    formatPercent((chapter + ratio) / total),
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
@@ -382,7 +389,7 @@ fun EpubReaderScreen(vm: StacksViewModel, state: ReaderState.EpubReady) {
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Text(
-                text = "Contents",
+                text = stringResource(R.string.epub_contents),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 20.dp, bottom = 8.dp),
@@ -417,7 +424,7 @@ fun EpubReaderScreen(vm: StacksViewModel, state: ReaderState.EpubReady) {
                                 ratio = 0f
                                 chapter = index
                                 save()
-                            }) { Text("Go") }
+                            }) { Text(stringResource(R.string.epub_go)) }
                         }
                     }
                 }

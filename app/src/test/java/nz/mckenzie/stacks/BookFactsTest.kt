@@ -1,20 +1,19 @@
 package nz.mckenzie.stacks
 
 import nz.mckenzie.stacks.data.calibre.Book
-import nz.mckenzie.stacks.ui.components.bookFacts
-import nz.mckenzie.stacks.ui.components.bookFooter
+import nz.mckenzie.stacks.ui.components.bookFileFacts
+import nz.mckenzie.stacks.ui.components.formatDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
 
 class BookFactsTest {
 
     private fun book(
         format: String? = "cbz",
         size: Long? = 125_829_120,
-        pages: Int? = 66,
         added: String? = "2026-12-04T09:15:00+00:00",
-        tags: List<String> = listOf("Crossed", "temp", "horror", "extra"),
     ) = Book(
         id = 1,
         title = "Interlude 12",
@@ -25,33 +24,28 @@ class BookFactsTest {
         thumbnailPath = null,
         coverPath = null,
         addedAt = added,
-        tags = tags,
+        tags = listOf("Crossed", "temp"),
         summary = null,
-        pageCount = pages,
+        pageCount = 66,
         sizeBytes = size,
     )
 
     @Test
-    fun `facts put the format, size and pages on one line`() {
-        assertEquals("CBZ · 120.0 MB · 66 pages", bookFacts(book()))
+    fun `file facts put the format and size on one line`() {
+        assertEquals("CBZ · 120.0 MB", bookFileFacts(book()))
     }
 
     @Test
-    fun `facts leave out what the server did not send`() {
-        assertEquals("CBZ", bookFacts(book(size = null, pages = null)))
-        assertEquals("66 pages", bookFacts(book(format = null, size = null)))
-        assertNull(bookFacts(book(format = null, size = null, pages = null)))
+    fun `file facts leave out what the server did not send`() {
+        assertEquals("CBZ", bookFileFacts(book(size = null)))
+        assertEquals("120.0 MB", bookFileFacts(book(format = null)))
+        assertNull(bookFileFacts(book(format = null, size = null)))
     }
 
     @Test
-    fun `footer pairs the added date with the first few tags`() {
-        assertEquals("Added 4 Dec · Crossed, temp, horror", bookFooter(book()))
-    }
-
-    @Test
-    fun `footer still reads with no tags or no date`() {
-        assertEquals("Added 4 Dec", bookFooter(book(tags = emptyList())))
-        assertEquals("Crossed, temp, horror", bookFooter(book(added = null)))
-        assertNull(bookFooter(book(added = null, tags = emptyList())))
+    fun `dates read in the given language`() {
+        assertEquals("4 Dec", formatDate(book().addedAt, Locale.UK))
+        assertNull(formatDate("not a date", Locale.UK))
+        assertNull(formatDate(null, Locale.UK))
     }
 }

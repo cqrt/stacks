@@ -49,7 +49,7 @@ class ShelfSettingsTest {
     @Test
     fun `the sort menu lists every option once`() {
         assertEquals(5, ShelfSort.all.size)
-        assertEquals("Published", ShelfSort.DatePublished.label)
+        assertEquals(nz.mckenzie.stacks.R.string.sort_published, ShelfSort.DatePublished.labelRes)
         assertTrue(ShelfSort.all.all { it is ShelfSort })
     }
 

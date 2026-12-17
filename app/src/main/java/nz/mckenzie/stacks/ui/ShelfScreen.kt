@@ -48,8 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import nz.mckenzie.stacks.R
 import nz.mckenzie.stacks.data.Images
 import nz.mckenzie.stacks.data.StoredPosition
 import nz.mckenzie.stacks.data.calibre.Book
@@ -122,7 +125,7 @@ fun ShelfScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Library",
+                    text = stringResource(R.string.shelf_title),
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -163,7 +166,7 @@ fun ShelfScreen(
                     FilterChip(
                         selected = mode == option,
                         onClick = { onMode(option) },
-                        label = { Text(option.label) },
+                        label = { Text(option.label()) },
                         leadingIcon = null,
                         shape = RoundedCornerShape(999.dp),
                         colors = chipColours(mode == option),
@@ -177,7 +180,7 @@ fun ShelfScreen(
                     FilterChip(
                         selected = false,
                         onClick = { sortOpen = true },
-                        label = { Text(state.sort.label) },
+                        label = { Text(state.sort.label()) },
                         leadingIcon = { SortGlyph(MaterialTheme.colorScheme.onSurfaceVariant) },
                         shape = RoundedCornerShape(999.dp),
                         colors = FilterChipDefaults.filterChipColors(
@@ -255,7 +258,7 @@ private fun chipColours(selected: Boolean) = FilterChipDefaults.filterChipColors
 @Composable
 private fun SortMenuItem(option: ShelfSort, onSort: (ShelfSort) -> Unit, close: () -> Unit) {
     DropdownMenuItem(
-        text = { Text(option.label) },
+        text = { Text(option.label()) },
         onClick = {
             close()
             onSort(option)
@@ -290,22 +293,22 @@ private fun BooksGrid(
         state.books.isEmpty() && (state.loading || state.refreshing) -> LoadingShelf()
         state.books.isEmpty() && state.error != null -> ShelfError(state.error, onRefresh)
         state.books.isEmpty() && state.exhausted && read != ReadFilter.All -> EmptyShelf(
-            title = if (read == ReadFilter.Unread) "Nothing unread." else "Nothing finished yet.",
-            body = if (read == ReadFilter.Unread) {
-                "Everything in this library has been read."
-            } else {
-                "Finish an issue and it will show up here."
-            },
+            title = stringResource(
+                if (read == ReadFilter.Unread) R.string.empty_unread_title else R.string.empty_finished_title,
+            ),
+            body = stringResource(
+                if (read == ReadFilter.Unread) R.string.empty_unread_body else R.string.empty_finished_body,
+            ),
         )
 
         state.books.isEmpty() && state.total == 0 && state.query.isNotBlank() -> EmptyShelf(
-            title = "Nothing matched that.",
-            body = "Try a title, an author, or part of a name.",
+            title = stringResource(R.string.empty_no_match_title),
+            body = stringResource(R.string.empty_no_match_body),
         )
 
         state.books.isEmpty() -> EmptyShelf(
-            title = "This shelf is bare.",
-            body = "The server answered, but there are no books in this library.",
+            title = stringResource(R.string.empty_shelf_title),
+            body = stringResource(R.string.empty_shelf_body),
         )
 
         else -> PullToRefreshBox(
@@ -423,19 +426,18 @@ private fun GroupList(
     val fresh = state.mode == mode
     val items = if (fresh) state.items else emptyList()
     val shown = items.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
-    val noun = if (mode == ShelfMode.Series) "issue" else "book"
 
     when {
         fresh && state.loading && items.isEmpty() -> LoadingShelf()
         fresh && state.error != null && items.isEmpty() -> ShelfError(state.error, onRefresh)
         shown.isEmpty() && query.isNotBlank() -> EmptyShelf(
-            title = "Nothing matched that.",
-            body = "Try the first word of the name.",
+            title = stringResource(R.string.empty_no_match_title),
+            body = stringResource(R.string.empty_no_group_match_body),
         )
 
         shown.isEmpty() -> EmptyShelf(
-            title = "No ${mode.label.lowercase()} yet.",
-            body = "Books with a ${mode.label.lowercase().dropLast(1)} set in Calibre are grouped here.",
+            title = emptyGroupTitle(mode),
+            body = emptyGroupBody(mode),
         )
 
         else -> LazyColumn(
@@ -444,7 +446,7 @@ private fun GroupList(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(shown, key = { it.name }) { entry ->
-                GroupRow(entry, mode, images, noun, listThumb, fullCovers, loadSummary) { onOpen(entry) }
+                GroupRow(entry, mode, images, listThumb, fullCovers, loadSummary) { onOpen(entry) }
             }
         }
     }
@@ -455,7 +457,6 @@ private fun GroupRow(
     entry: GroupEntry,
     mode: ShelfMode,
     images: Images,
-    noun: String,
     listThumb: ListThumb,
     fullCovers: Boolean,
     loadSummary: suspend (GroupEntry, ShelfMode) -> GroupSummary,
@@ -474,13 +475,12 @@ private fun GroupRow(
     }
     val total = if (entry.count > 0) entry.count else summary.total
     val fraction = summary.progress.coerceIn(0f, 1f)
-    val line = buildString {
-        append(if (total == 1) "1 $noun" else "${formatCount(total)} ${noun}s")
-        if (mode == ShelfMode.Series && summary.read > 0) {
-            append(" · ")
-            append(if (summary.read >= total) "all read" else "${formatCount(summary.read)} read")
-        }
+    val readText = when {
+        mode != ShelfMode.Series || summary.read <= 0 -> null
+        summary.read >= total -> stringResource(R.string.group_all_read)
+        else -> stringResource(R.string.group_read_count, formatCount(summary.read))
     }
+    val line = listOfNotNull(groupCount(mode, total), readText).joinToString(" · ")
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -536,6 +536,7 @@ private fun GroupRow(
         ChevronGlyph(MaterialTheme.colorScheme.onSurfaceVariant, pointsLeft = false, size = 20.dp)
     }
 }
+@Composable
 private fun subtitle(
     mode: ShelfMode,
     libraryName: String,
@@ -546,14 +547,13 @@ private fun subtitle(
     val tail = when {
         mode.isGroup -> when {
             groups <= 0 -> null
-            else -> "${formatCount(groups)} ${mode.label.lowercase()}"
+            else -> modeCount(mode, groups)
         }
 
-        read != ReadFilter.All -> read.label.lowercase()
+        read != ReadFilter.All -> read.label()
 
         books <= 0 -> null
-        books == 1 -> "1 comic"
-        else -> "${formatCount(books)} comics"
+        else -> pluralStringResource(R.plurals.count_comics, books, formatCount(books))
     }
     return listOfNotNull(libraryName.takeIf { it.isNotBlank() }, tail).joinToString(" · ")
 }
@@ -572,7 +572,7 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, modifier
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) {
                 Text(
-                    text = "Search the library",
+                    text = stringResource(R.string.shelf_search),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -623,7 +623,7 @@ private fun ShelfError(message: String, onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = onRetry) { Text("Try again") }
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_try_again)) }
     }
 }
 
